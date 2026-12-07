@@ -1,0 +1,53 @@
+name: Build SCO lecture notes
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'sco/source/**'
+      - '.github/workflows/sco-notes.yml'
+permissions:
+  contents: write
+concurrency:
+  group: sco-build
+  cancel-in-progress: false
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y texlive-full latexmk unzip
+      - name: Prepare source
+        run: |
+          mkdir -p "$RUNNER_TEMP/sco"
+          if [ -f sco/source/lecture-notes.zip ]; then
+            unzip -q sco/source/lecture-notes.zip -d "$RUNNER_TEMP/sco"
+          elif [ -f sco/source/lecture_1.tex ]; then
+            cp -a sco/source/. "$RUNNER_TEMP/sco/"
+          else
+            echo "::error::Upload the original source ZIP as sco/source/lecture-notes.zip"
+            exit 1
+          fi
+      - name: Compile lectures in dependency order
+        run: |
+          cd "$RUNNER_TEMP/sco"
+          for i in $(seq 1 12); do
+            latexmk -norc -pdf -interaction=nonstopmode -halt-on-error -file-line-error "lecture_${i}.tex"
+            pdfinfo "lecture_${i}.pdf" | grep '^Pages:'
+          done
+      - name: Publish compiled notes
+        run: |
+          mkdir -p sco/pdf
+          for i in $(seq 1 12); do
+            cp "$RUNNER_TEMP/sco/lecture_${i}.pdf" sco/pdf/
+          done
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sco/pdf
+          if ! git diff --cached --quiet; then
+            git commit -m 'Build SCO lecture PDFs'
+            git push
+          fi
