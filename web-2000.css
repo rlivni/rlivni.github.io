@@ -1,0 +1,52 @@
+html { background: #dce6f3; }
+body {
+  border: 1px solid #849bb9;
+  padding: 12px;
+  background: #fff;
+  color: #20334b;
+  font: 0.9375rem/1.55 Verdana, Arial, sans-serif;
+}
+a:link { color: #174d9c; }
+a:visited { color: #694489; }
+header {
+  margin-top: 8px;
+  border: 1px solid #143b74;
+  border-radius: 8px 8px 2px 2px;
+  background: linear-gradient(#3f70ab 0%, #285786 48%, #1c4779 49%, #153758 100%);
+  color: #fff;
+}
+header a:link, header a:visited { color: #e1efff; }
+header a:focus-visible { outline-color: #fff; }
+header img { border: 3px solid #c6dbf2; }
+h1 { font: bold clamp(1.75rem, 5vw, 2.75rem)/1.12 Arial, sans-serif; }
+h2, h3 { font-family: Arial, sans-serif; }
+body > nav, h2, .year-heading {
+  border: 1px solid #9eb2cb;
+  background: linear-gradient(#f1f6fc, #d3e2f3);
+  color: #173d6d;
+}
+body > nav {
+  padding: 5px 9px;
+  border-radius: 4px;
+}
+body > nav a {
+  display: inline-block;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+body > nav a:hover, body > nav a:focus-visible { background: #fff; }
+nav, footer, .filters, .meta, .pdf, .number { font-family: Verdana, Arial, sans-serif; }
+.panel {
+  border: 1px solid #aabdd5;
+  border-radius: 4px;
+  background: linear-gradient(#f9fbfe, #edf3fb);
+}
+.number {
+  border: 1px solid #aabdd5;
+  background: #e5eef9;
+  color: #173d6d;
+}
+article { border-color: #b9cbe1; }
+article:nth-of-type(even) { background: #f4f8fd; }
+input, select { border: 1px solid #849bb9; border-radius: 3px; }
+footer { border-top: 1px solid #9eb2cb; }
