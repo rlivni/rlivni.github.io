@@ -1,6 +1,100 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Roi Livni — Learning Theory &amp; Generalization</title><meta name="description" content="Roi Livni, Associate Professor at Tel Aviv University. Research and lecture notes on learning theory, stochastic convex optimization and generalization."><link rel="canonical" href="https://rlivni.github.io/"><meta name="theme-color" content="#faf9f6"><style>
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#faf9f6;color:#24282b;font:16px/1.65 system-ui,sans-serif}a{color:#245c73;text-underline-offset:4px}a:hover{color:#123342}nav,main,footer{max-width:1060px;margin:auto;padding:24px 32px}nav{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;border-bottom:1px solid #d8d8d2}nav a{text-decoration:none;color:inherit}nav strong{font-family:Georgia,serif;font-size:23px}nav div{display:flex;gap:22px;flex-wrap:wrap;font-size:14px}header{display:grid;grid-template-columns:1fr 235px;gap:48px;align-items:center;padding:55px 0 40px}h1,h2,h3{font-family:Georgia,serif;font-weight:normal;line-height:1.15}h1{font-size:clamp(46px,7vw,76px);margin:8px 0 14px;letter-spacing:-2px}h2{font-size:36px;margin:0 0 20px}h3{font-size:24px;margin:0 0 12px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#526c73;font-weight:600}.lead{font-size:21px;max-width:660px}header img{width:100%;border-radius:5px;filter:grayscale(15%)}section{border-top:1px solid #d8d8d2;padding:40px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.panel{background:#fff;border:1px solid #deded7;border-radius:6px;padding:24px}.panel p{margin:8px 0 16px}.filters{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}input,select{background:white;color:inherit;border:1px solid #c9cdca;border-radius:5px;padding:10px;font:inherit;max-width:100%}input{flex:1;min-width:200px}article{padding:17px 0;border-bottom:1px solid #deded7}article p{margin:3px 0;color:#535b5e;font-size:14px}article strong{font-size:17px;font-weight:600}article strong a{color:#24282b}article .award{color:#88541c;font-weight:600}.meta{font-size:13px;color:#606867}.year-heading{font:600 19px system-ui;margin:28px 0 0;color:#526c73}footer{border-top:1px solid #d8d8d2;color:#606867;font-size:13px}@media(max-width:650px){nav,main,footer{padding:18px}header{grid-template-columns:1fr;gap:20px;padding:30px 0}header img{max-width:200px}.grid{grid-template-columns:1fr}nav div{gap:12px}}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Roi Livni — Learning Theory &amp; Generalization</title><meta name="description" content="Roi Livni, Associate Professor at Tel Aviv University. Research and lecture notes on learning theory, stochastic convex optimization and generalization."><link rel="canonical" href="https://rlivni.github.io/"><meta name="theme-color" content="#c0c0c0"><style>
+  * { box-sizing: border-box; }
+  html { background: #c0c0c0; }
+  body {
+    max-width: 790px;
+    margin: 18px auto;
+    padding: 16px 22px;
+    border: 3px ridge #eee;
+    background: #fff;
+    color: #111;
+    font: 1rem/1.45 "Times New Roman", Times, serif;
+  }
+  a:link { color: #0000b8; }
+  a:visited { color: #551a8b; }
+  a:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px dotted #000080;
+    outline-offset: 3px;
+  }
+  nav, footer, .filters, .meta {
+    font: .875rem/1.45 "Courier New", Courier, monospace;
+  }
+  nav {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 6px 10px;
+    border: 2px groove #ddd;
+    background: #eee;
+  }
+  nav div { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 145px;
+    align-items: center;
+    gap: 18px;
+    margin-top: 12px;
+    padding: 16px;
+    border: 4px ridge #b6b6db;
+    background: #000080;
+    color: #fff;
+  }
+  header a:link, header a:visited { color: #fff3a6; }
+  header a:focus-visible { outline-color: #fff; }
+  header img { display: block; width: 100%; height: auto; border: 4px ridge #b6b6db; }
+  header img[hidden] { display: none; }
+  h1 { margin: 3px 0 0; font-size: clamp(2rem, 6vw, 2.75rem); line-height: 1.1; }
+  .eyebrow { font-weight: bold; }
+  header p { margin: 8px 0; }
+  section { margin-top: 20px; }
+  section > .eyebrow { display: none; }
+  h2 {
+    margin: 0 0 8px;
+    padding: 5px 9px;
+    border: 2px outset #ccc;
+    background: #ddd;
+    color: #000080;
+    font-size: 1.2rem;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .panel { padding: 8px 10px; border: 2px groove #ddd; background: #f5f5f5; }
+  .panel h3 { margin: 0; font-size: 1.1rem; }
+  .panel p { margin: 4px 0; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  input, select {
+    max-width: 100%;
+    padding: 4px 6px;
+    border: 2px inset #ddd;
+    border-radius: 0;
+    background: #fff;
+    color: #111;
+    font: inherit;
+  }
+  input { flex: 1 1 16rem; min-width: 0; }
+  article { padding: 8px 4px; border-bottom: 1px dotted #888; overflow-wrap: anywhere; }
+  article p { margin: 2px 0; color: #333; }
+  article .award { color: #754300; font-weight: bold; }
+  .year-heading {
+    margin: 14px 0 0;
+    padding: 2px 6px;
+    border: 2px groove #ddd;
+    background: #eee;
+    color: #000080;
+    font-size: 1rem;
+  }
+  footer { margin-top: 22px; padding-top: 8px; border-top: 3px double #888; }
+  @media (max-width: 600px) {
+    body { margin: 5px; padding: 10px; }
+    header { grid-template-columns: 1fr; gap: 12px; }
+    header img { max-width: 120px; }
+    .grid { grid-template-columns: 1fr; }
+  }
 </style></head><body><nav aria-label="Main navigation"><strong><a href="#home">Roi Livni</a></strong><div><a href="#research">Research</a><a href="#publications">Publications</a><a href="#teaching">Teaching</a><a href="#contact">Contact</a></div></nav><main id="home"><header><div><div class="eyebrow">Tel Aviv University · Electrical &amp; Computer Engineering</div><h1>Roi Livni</h1><div lang="he">רועי לבני</div><p class="lead">Associate Professor working on the mathematical foundations of machine learning.</p><p>I study generalization in high-dimensional learning, especially how optimization algorithms influence statistical performance.</p><a href="#publications">Explore publications</a> &nbsp;·&nbsp; <a href="#teaching">Lecture notes and courses</a></div><img src="https://static.wixstatic.com/media/44cb76_9bde0b11714c44bd813d92da2cd4835b~mv2.jpg" alt="Roi Livni" onerror="this.hidden=true"></header><section id="research"><div class="eyebrow">Research</div><h2>Learning, optimization and generalization</h2><div class="grid"><div class="panel"><h3>Stochastic convex optimization</h3><p>Understanding the differences between learning, empirical risk minimization and the generalization of gradient methods.</p></div><div class="panel"><h3>Foundations of learning theory</h3><p>Statistical and online learning, sample complexity, privacy, and the mathematical structures that govern learnability.</p></div></div></section><section id="teaching"><div class="eyebrow">Teaching resources</div><h2>Courses &amp; lecture notes</h2><div class="grid"><div class="panel"><h3>Computational Learning Theory</h3><p>PAC learning, VC dimension, ERM, boosting, kernels and online learning.</p><a href="https://www.rlivni.sites.tau.ac.il/computational-learning-theory">Course materials and lectures</a></div><div class="panel"><h3>Stochastic Convex Optimization</h3><p>Convexity, gradient methods, uniform convergence, stability, regularization and algorithm-dependent generalization.</p><a href="sco/">Course materials and lectures</a></div></div></section><section id="publications"><div class="eyebrow">Bibliography</div><h2>Publications</h2><div class="filters"><input id="search" type="search" placeholder="Search title, author or venue" aria-label="Search publications"><select id="year" aria-label="Filter year"><option value="">All years</option></select><select id="category" aria-label="Filter category"><option value="">All publications</option><option>Publications</option><option>Preprints and workshops</option></select></div><p id="count" class="meta" role="status"></p><div id="papers">Loading publications…</div><noscript><a href="publications.json">Read publication data</a></noscript></section><section id="contact"><div class="eyebrow">Contact</div><h2>Get in touch</h2><p>School of Electrical &amp; Computer Engineering, Tel Aviv University<br>EE-Labs Building, Room 131<br><a href="mailto:rlivni@tauex.tau.ac.il">rlivni@tauex.tau.ac.il</a><br><a href="tel:+97236405645">+972-3-640-5645</a></p></section></main><footer><a href="https://www.rlivni.sites.tau.ac.il/">University website</a> · <a href="https://github.com/rlivni">GitHub</a> · <a href="publications.json">Publication data (JSON)</a> · <a href="https://github.com/rlivni/rlivni.github.io/edit/main/publications.json">Edit publication data</a></footer><script>
 const $=id=>document.getElementById(id);let papers=[];function el(tag,t){const e=document.createElement(tag);e.textContent=t;return e}function link(t,url){const a=el('a',t);a.href=url;return a}function safe(s){return typeof s==='string'&&/^https?:\/\//i.test(s)}function render(){const q=$('search').value.toLowerCase(),y=$('year').value,c=$('category').value;const list=papers.filter(p=>(!y||String(p.year)===y)&&(!c||p.category===c)&&[p.title,p.authors,p.venue,p.year,...(p.topics||[])].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.category==='Publications'?1:0)-(b.category==='Publications'?1:0)||(b.year||0)-(a.year||0));$('count').textContent=list.length+' records';$('papers').replaceChildren();let group='';for(const p of list){const g=p.category==='Publications'?String(p.year||'Other'):'Preprints and workshops';if(g!==group){const h=el('h3',g);h.className='year-heading';$('papers').append(h);group=g}const a=el('article',''),t=el('strong','');t.append(safe(p.url)?link(p.title,p.url):document.createTextNode(p.title));a.append(t,el('p',p.authors),el('p',[p.venue,p.year].filter(Boolean).join(' · ')));if(p.award&&p.award.trim()){const aw=el('p',p.award);aw.className='award';a.append(aw)}if(safe(p.video))a.append(link('Video',p.video));$('papers').append(a)}}
 for(const id of ['search','year','category'])$(id).addEventListener(id==='search'?'input':'change',render);fetch('publications.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{papers=d;for(const y of [...new Set(d.map(p=>p.year).filter(Boolean))].sort((a,b)=>b-a)){const o=el('option',y);o.value=y;$('year').append(o)}render()}).catch(()=>{$('papers').textContent='Publication data could not be loaded.'});
