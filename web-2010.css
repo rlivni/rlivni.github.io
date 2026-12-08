@@ -149,3 +149,70 @@ footer {
   .sco article p { margin-block: .35rem; }
   .pdf { display: inline-block; }
 }
+
+/* Circa-2010 palette and layout. */
+:root {
+  --ink: #26333d;
+  --muted: #4e5c67;
+  --accent: #17608c;
+  --line: #d4dce1;
+  --canvas: #e8edf0;
+  --radius: 4px;
+}
+body {
+  width: min(61rem, calc(100% - 2rem));
+  margin: 1.25rem auto;
+  padding: 0 1.5rem;
+  background: #fff;
+  border: 1px solid #b8c3ca;
+  box-shadow: 0 2px 8px #24344020;
+  font: .9375rem/1.55 Arial, Helvetica, sans-serif;
+}
+body > nav:first-child {
+  margin: -1px calc(-1.5rem - 1px) 0;
+  padding: .65rem 1.5rem;
+  border: 1px solid #222d34;
+  border-top: 3px solid #419ac4;
+  background: linear-gradient(#49555d, #2b353d);
+}
+body > nav:first-child a { color: #fff; }
+body > nav:first-child a:focus-visible { outline-color: #fff; }
+header {
+  margin-top: 1rem;
+  padding: clamp(1.2rem, 4vw, 2.4rem);
+  border-color: #c8d8e3;
+  border-radius: 4px;
+  background: linear-gradient(#f8fcfe, #dcebf5);
+}
+.home header { grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem); }
+h1 {
+  color: #234960;
+  font: bold clamp(2rem, 5vw, 3.4rem)/1.1 Georgia, serif;
+  letter-spacing: -.035em;
+}
+h2 { font: bold clamp(1.4rem, 3vw, 1.85rem)/1.2 Georgia, serif; letter-spacing: -.02em; }
+h3 { letter-spacing: normal; }
+header img {
+  border: 4px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 1px 5px #24344040;
+}
+section { margin-block: 2rem; }
+section h2, .sco h2 { padding-bottom: .35rem; border-bottom: 1px solid #c8d8e3; }
+.panel { background: linear-gradient(#fff, #f3f6f8); }
+input, select { border-radius: 3px; }
+.contents a, .pdf {
+  border-color: #a7c4d9;
+  border-radius: 4px;
+  background: linear-gradient(#f6fbfe, #d9eaf6);
+  color: #185779;
+}
+.contents a:hover, .pdf:hover { background: #d1e5f3; }
+.sco article:nth-of-type(even) { background: #f7f9fa; }
+footer { background: #f4f6f7; margin-inline: -1.5rem; padding-inline: 1.5rem; }
+@media (max-width: 42rem) {
+  body { width: calc(100% - 1rem); margin-block: .5rem; padding-inline: .75rem; }
+  body > nav:first-child { margin-inline: calc(-.75rem - 1px); padding-inline: .75rem; }
+  .home header { grid-template-columns: 1fr; }
+  footer { margin-inline: -.75rem; padding-inline: .75rem; }
+}
