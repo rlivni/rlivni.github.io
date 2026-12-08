@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Generalization in Stochastic Convex Optimization | Roi Livni</title>
+  <meta name="description" content="A reading guide to uniform convergence, empirical risk minimization, stability of gradient methods, and generalization lower bounds in Roi Livni’s stochastic convex optimization lecture notes.">
+  <link rel="canonical" href="https://rlivni.github.io/sco/generalization.html">
+  <link rel="stylesheet" href="../web-2010.css">
+</head>
+<body class="sco">
+  <nav aria-label="Main navigation"><a href="./">← SCO lecture notes</a></nav>
+  <header>
+    <h1>Generalization in Stochastic Convex Optimization</h1>
+    <p>A reading guide to the lecture notes by Roi Livni, Tel Aviv University.</p>
+  </header>
+  <main>
+    <section id="framework">
+      <h2>Population risk and empirical risk</h2>
+      <p>In stochastic convex optimization (SCO), each example defines a convex loss. Population risk is the expected loss under the data distribution. Empirical risk is the average loss on the training sample. A generalization bound can control the difference between these risks at a learned point. A learning guarantee instead controls its excess population risk relative to the best feasible point.</p>
+      <p><a href="pdf/lecture_5.pdf">Lecture 5 — Stochastic Optimization (PDF)</a></p>
+    </section>
+    <section id="uniform-convergence">
+      <h2>Uniform convergence bounds</h2>
+      <p>Uniform convergence controls the empirical-to-population risk gap simultaneously over the feasible set. This makes the guarantee applicable to points chosen using the sample, including empirical minimizers. The notes cover covering arguments and Rademacher complexity, then give lower bounds for uniform convergence.</p>
+      <p><a href="pdf/lecture_6.pdf">Lecture 6 — Uniform Convergence Bounds (PDF)</a> · <a href="pdf/lecture_11.pdf">Lecture 11 — Empirical Misalignment Bounds (PDF)</a></p>
+    </section>
+    <section id="erm">
+      <h2>Empirical risk minimization (ERM)</h2>
+      <p>Empirical risk minimization selects a minimizer of the sample-average loss. The notes study empirical minimizers through algorithmic stability and examine constructions in which empirical and population risk are misaligned. This separates questions about the behavior of ERM from questions about what a suitable learning algorithm can achieve.</p>
+      <p><a href="pdf/lecture_7.pdf">Lecture 7 — Algorithmic Generalization Bounds (PDF)</a> · <a href="pdf/lecture_11.pdf">Lecture 11 — Empirical Misalignment Bounds (PDF)</a></p>
+    </section>
+    <section id="stability">
+      <h2>Stability bounds for gradient methods</h2>
+      <p>Algorithmic stability controls how much a learner’s output loss changes when one training example is replaced. This can yield a generalization bound for the algorithm’s output even when a bound uniform over the feasible set is too loose. The gradient descent lecture treats strongly convex, general convex, and smooth settings. The stochastic gradient descent lecture studies SGD and the role of structural assumptions.</p>
+      <p><a href="pdf/lecture_7.pdf">Lecture 7 — Algorithmic Generalization Bounds (PDF)</a> · <a href="pdf/lecture_8.pdf">Lecture 8 — Stability Analysis for Gradient Descent (PDF)</a> · <a href="pdf/lecture_9.pdf">Lecture 9 — Stochastic Gradient Descent (PDF)</a></p>
+    </section>
+    <section id="lower-bounds">
+      <h2>Information-theoretic and algorithmic lower bounds</h2>
+      <p>Information-theoretic lower bounds apply to arbitrary learners and reflect how hard it is to distinguish data distributions from samples. Algorithmic lower bounds address particular procedures or access models. The notes develop the biased-coin testing reduction and study gradient descent using the sample-dependent oracle model.</p>
+      <p><a href="pdf/lecture_10.pdf">Lecture 10 — Information-Theoretic Lower Bounds (PDF)</a> · <a href="pdf/lecture_12.pdf">Lecture 12 — Algorithmic Lower Bounds (PDF)</a></p>
+    </section>
+  </main>
+  <footer><a href="./">All 12 SCO lectures</a> · <a href="../">Roi Livni’s academic homepage</a></footer>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c09a1da03a814d22b2820a91eb1546ab"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

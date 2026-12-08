@@ -1,0 +1,5 @@
+# Public pages are crawlable.
+User-agent: *
+Disallow:
+
+Sitemap: https://rlivni.github.io/sitemap.xml
