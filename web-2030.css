@@ -150,69 +150,43 @@ footer {
   .pdf { display: inline-block; }
 }
 
-/* Circa-2010 palette and layout. */
 :root {
-  --ink: #26333d;
-  --muted: #4e5c67;
-  --accent: #17608c;
-  --line: #d4dce1;
-  --canvas: #e8edf0;
-  --radius: 4px;
+  color-scheme: dark;
+  --ink: #f0f5ff; --muted: #aebdd4; --accent: #91ddff;
+  --line: #354664; --surface: #142039d9; --canvas: #0a1120;
 }
-body {
-  width: min(61rem, calc(100% - 2rem));
-  margin: 1.25rem auto;
-  padding: 0 1.5rem;
-  background: #fff;
-  border: 1px solid #b8c3ca;
-  box-shadow: 0 2px 8px #24344020;
-  font: .9375rem/1.55 Arial, Helvetica, sans-serif;
+html {
+  min-height: 100%;
+  background: radial-gradient(ellipse at top right, #1a2b52, transparent 50rem),
+    repeating-linear-gradient(90deg, #b2caff0c 0 1px, transparent 1px 36px),
+    repeating-linear-gradient(0deg, #b2caff0c 0 1px, transparent 1px 36px), var(--canvas);
 }
+a:visited { color: #c7baff; }
+:focus-visible { outline-color: #91ddff; }
 body > nav:first-child {
-  margin: -1px calc(-1.5rem - 1px) 0;
-  padding: .65rem 1.5rem;
-  border: 1px solid #222d34;
-  border-top: 3px solid #419ac4;
-  background: linear-gradient(#49555d, #2b353d);
+  margin: 1.25rem 0;
+  padding: .6rem 1.2rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  backdrop-filter: blur(14px);
 }
-body > nav:first-child a { color: #fff; }
-body > nav:first-child a:focus-visible { outline-color: #fff; }
 header {
-  margin-top: 1rem;
-  padding: clamp(1.2rem, 4vw, 2.4rem);
-  border-color: #c8d8e3;
-  border-radius: 4px;
-  background: linear-gradient(#f8fcfe, #dcebf5);
+  border-color: #53688d;
+  background: linear-gradient(125deg, #173853, #182c50 50%, #30264d);
+  box-shadow: 0 1.25rem 3.5rem #0004;
 }
-.home header { grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem); }
-h1 {
-  color: #234960;
-  font: bold clamp(2rem, 5vw, 3.4rem)/1.1 Georgia, serif;
-  letter-spacing: -.035em;
-}
-h2 { font: bold clamp(1.4rem, 3vw, 1.85rem)/1.2 Georgia, serif; letter-spacing: -.02em; }
-h3 { letter-spacing: normal; }
-header img {
-  border: 4px solid #fff;
-  border-radius: 3px;
-  box-shadow: 0 1px 5px #24344040;
-}
-section { margin-block: 2rem; }
-section h2, .sco h2 { padding-bottom: .35rem; border-bottom: 1px solid #c8d8e3; }
-.panel { background: linear-gradient(#fff, #f3f6f8); }
-input, select { border-radius: 3px; }
+header .eyebrow { color: #abdeff; }
+header img { border: 1px solid #91b4da; box-shadow: 0 0 1.5rem #80caff30; }
+.panel { box-shadow: inset 0 1px #d1e7ff17; }
 .contents a, .pdf {
-  border-color: #a7c4d9;
-  border-radius: 4px;
-  background: linear-gradient(#f6fbfe, #d9eaf6);
-  color: #185779;
+  border-color: #4a759a;
+  background: #162f49;
+  color: #a6e4ff;
+  border-radius: 2rem;
 }
-.contents a:hover, .pdf:hover { background: #d1e5f3; }
-.sco article:nth-of-type(even) { background: #f7f9fa; }
-footer { background: #f4f6f7; margin-inline: -1.5rem; padding-inline: 1.5rem; }
-@media (max-width: 42rem) {
-  body { width: calc(100% - 1rem); margin-block: .5rem; padding-inline: .75rem; }
-  body > nav:first-child { margin-inline: calc(-.75rem - 1px); padding-inline: .75rem; }
-  .home header { grid-template-columns: 1fr; }
-  footer { margin-inline: -.75rem; padding-inline: .75rem; }
-}
+.contents a:hover, .pdf:hover { background: #254567; }
+.number { color: #9ccbf6; }
+input, select { border-color: #647892; }
+input::placeholder { color: var(--muted); }
+#papers .award { color: #f9ca89; }
