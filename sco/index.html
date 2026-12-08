@@ -1,1 +1,102 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lecture Notes on Stochastic Convex Optimization — Roi Livni</title><meta name="description" content="Twelve graduate lectures on stochastic convex optimization, generalization, stability, SGD, and lower bounds by Roi Livni."><style>body{max-width:900px;margin:0 auto;padding:36px 24px;background:#faf9f6;color:#24282b;font:16px/1.65 system-ui}a{color:#245c73;text-underline-offset:4px}h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.15}h1{font-size:clamp(36px,6vw,58px);max-width:800px;margin:45px 0 12px}h2{font-size:28px;margin-top:40px}article{display:grid;grid-template-columns:45px 1fr;gap:12px;padding:19px 0;border-bottom:1px solid #d8d8d2}article h3{margin:0;font-size:19px}article p{margin:5px 0;color:#5b6264;font-size:14px}.number{font:28px Georgia;color:#526c73}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#526c73}footer{margin-top:40px;color:#555;font-size:13px}</style></head><body><nav><a href="../">← Roi Livni · Home</a></nav><header><h1>Lecture Notes on Stochastic Convex Optimization</h1><p class="eyebrow">Roi Livni · Tel Aviv University</p><p>Graduate lecture notes on convex optimization, statistical learning, algorithmic generalization, and lower bounds.</p></header><main><h2>Part I — Basics and optimization</h2><article><span class="number">01</span><div><h3>Introduction</h3><p>Basic Concepts · Convex Programs · Scope of This Course · Exercises</p><a class="pdf" href="pdf/lecture_1.pdf" aria-label="Read Lecture 1 (PDF)">Read lecture (PDF)</a></div></article><article><span class="number">02</span><div><h3>The Subgradient</h3><p>Separation Theorems · Subgradient · First-Order Optimality · Exercises</p><a class="pdf" href="pdf/lecture_2.pdf" aria-label="Read Lecture 2 (PDF)">Read lecture (PDF)</a></div></article><article><span class="number">03</span><div><h3>Optimization</h3><p>First-order oracle model · Cutting plane methods · Exercises</p><a class="pdf" href="pdf/lecture_3.pdf" aria-label="Read Lecture 3 (PDF)">Read lecture (PDF)</a></div></article><article><span class="number">04</span><div><h3>Gradient Descent</h3><p>(Sub) Gradient Descent · Structural Assumptions · Exercises</p><a class="pdf" href="pdf/lecture_4.pdf" aria-label="Read Lecture 4 (PDF)">Read lecture (PDF)</a></div></article><h2>Part II — Stochastic optimization and generalization</h2><article><span class="number">05</span><div><h3>Stochastic Optimization</h3><p>Stochastic Optimization Model · Learning · Uniform Convergence · Exercises</p><a class="pdf" href="pdf/lecture_5.pdf" aria-label="Read Lecture 5 (PDF)">Read lecture (PDF)</a></div></article><article><span class="number">06</span><div><h3>Uniform Convergence Bounds</h3><p>Covering · Rademacher Complexity · Exercises</p><a class="pdf" href="pdf/lecture_6.pdf" aria-label="Read Lecture 6 (PDF)">Read lecture (PDF)</a></div></article><article><span class="number">07</span><div><h3>Algorithmic Generalization Bounds</h3><p>Empirical Risk Minimizers · Stability · Exercises</p><a class="pdf" href="pdf/lecture_7.pdf" aria-label="Read Lecture 7 (PDF)">Read lecture (PDF)</a></div></article><article><span class="number">08</span><div><h3>Stability analysis for Gradient Descent</h3><p>The strongly convex case · The General Case · Smooth Functions</p><a class="pdf" href="pdf/lecture_8.pdf" aria-label="Read Lecture 8 (PDF)">Read lecture (PDF)</a></div></article><article><span class="number">09</span><div><h3>Stochastic Gradient Descent</h3><p>Stochastic Gradient Descent · SGD under Structural Assumptions · Exercises</p><a class="pdf" href="pdf/lecture_9.pdf" aria-label="Read Lecture 9 (PDF)">Read lecture (PDF)</a></div></article><h2>Part III — Lower bounds</h2><article><span class="number">10</span><div><h3>Information-Theoretic Lower Bounds</h3><p>The problem of a biased coin · Lower Bounds for Convex Lipschitz Functions · Lower Bounds for Strongly Convex Functions · Exercises</p><a class="pdf" href="pdf/lecture_10.pdf" aria-label="Read Lecture 10 (PDF)">Read lecture (PDF)</a></div></article><article><span class="number">11</span><div><h3>Empirical Misalignment Bounds</h3><p>Feldman’s Function · Lower Bounds for Uniform Convergence · Lower Bounds for Empirical Risk Minimizers · Exercises</p><a class="pdf" href="pdf/lecture_11.pdf" aria-label="Read Lecture 11 (PDF)">Read lecture (PDF)</a></div></article><article><span class="number">12</span><div><h3>Algorithmic Lower Bounds</h3><p>The Sample-Dependent Oracle Model · Lower Bounds for Gradient Descent · Exercises</p><a class="pdf" href="pdf/lecture_12.pdf" aria-label="Read Lecture 12 (PDF)">Read lecture (PDF)</a></div></article></main><footer><a href="../">Academic homepage</a> · <a href="https://www.rlivni.sites.tau.ac.il/">Original university website</a></footer></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lecture Notes on Stochastic Convex Optimization — Roi Livni</title><meta name="description" content="Twelve graduate lectures on stochastic convex optimization, generalization, stability, SGD, and lower bounds by Roi Livni."><style>
+  html { background: #c0c0c0; }
+  body {
+    box-sizing: border-box;
+    max-width: 790px;
+    margin: 18px auto;
+    padding: 16px 22px;
+    border: 3px ridge #eee;
+    background: #fff;
+    color: #111;
+    font: 1rem/1.45 "Times New Roman", Times, serif;
+  }
+  a:link { color: #0000b8; }
+  a:visited { color: #551a8b; }
+  a:focus-visible { outline: 2px dotted #000080; outline-offset: 3px; }
+  nav, footer, .pdf {
+    font-family: "Courier New", Courier, monospace;
+    font-size: .875rem;
+  }
+  header {
+    margin: 12px 0 16px;
+    padding: 16px;
+    border: 4px ridge #b6b6db;
+    background: #000080;
+    color: #fff;
+    text-align: center;
+  }
+  h1 { margin: 0; font-size: clamp(1.65rem, 5vw, 2.35rem); line-height: 1.1; }
+  .eyebrow { margin: 8px 0; font-weight: bold; }
+  header p:last-child { margin: 0; }
+  .contents {
+    padding: 6px 10px;
+    border: 2px groove #ddd;
+    background: #eee;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  h2 {
+    margin: 20px 0 0;
+    padding: 5px 9px;
+    border: 2px outset #ccc;
+    background: #ddd;
+    color: #000080;
+    font-size: 1.2rem;
+  }
+  article {
+    display: grid;
+    grid-template-columns: 2.1rem minmax(0, 1fr);
+    gap: 7px;
+    padding: 9px 5px;
+    border-bottom: 1px dotted #888;
+  }
+  article div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    align-items: baseline;
+  }
+  article h3 { margin: 0; font-size: 1.1rem; }
+  article p { grid-row: 2; grid-column: 1 / -1; margin: 0; color: #333; }
+  .number {
+    align-self: start;
+    border: 2px inset #ddd;
+    background: #eee;
+    color: #000080;
+    text-align: center;
+    font: bold .875rem/1.5 "Courier New", Courier, monospace;
+  }
+  .pdf { grid-row: 1; grid-column: 2; }
+  footer { margin-top: 22px; padding-top: 8px; border-top: 3px double #888; }
+  @media (max-width: 600px) {
+    body { margin: 5px; padding: 10px; }
+    article div { display: block; }
+    .pdf { display: inline-block; margin-top: 2px; }
+  }
+</style>
+</head>
+<body>
+<nav><a href="../">← Roi Livni · Home</a></nav>
+<header><h1>Lecture Notes on Stochastic Convex Optimization</h1><p class="eyebrow">Roi Livni · Tel Aviv University</p><p>Graduate lecture notes on convex optimization, statistical learning, algorithmic generalization, and lower bounds.</p></header>
+<nav class="contents" aria-label="Lecture sections"><a href="#basics">Part I</a><a href="#generalization">Part II</a><a href="#lower-bounds">Part III</a></nav>
+<main>
+<h2 id="basics">Part I — Basics and optimization</h2>
+<article><span class="number">01</span><div><h3>Introduction</h3><p>Basic Concepts · Convex Programs · Scope of This Course · Exercises</p><a class="pdf" href="pdf/lecture_1.pdf" aria-label="Read Lecture 1 (PDF)">[PDF]</a></div></article>
+<article><span class="number">02</span><div><h3>The Subgradient</h3><p>Separation Theorems · Subgradient · First-Order Optimality · Exercises</p><a class="pdf" href="pdf/lecture_2.pdf" aria-label="Read Lecture 2 (PDF)">[PDF]</a></div></article>
+<article><span class="number">03</span><div><h3>Optimization</h3><p>First-order oracle model · Cutting plane methods · Exercises</p><a class="pdf" href="pdf/lecture_3.pdf" aria-label="Read Lecture 3 (PDF)">[PDF]</a></div></article>
+<article><span class="number">04</span><div><h3>Gradient Descent</h3><p>(Sub) Gradient Descent · Structural Assumptions · Exercises</p><a class="pdf" href="pdf/lecture_4.pdf" aria-label="Read Lecture 4 (PDF)">[PDF]</a></div></article>
+<h2 id="generalization">Part II — Stochastic optimization and generalization</h2>
+<article><span class="number">05</span><div><h3>Stochastic Optimization</h3><p>Stochastic Optimization Model · Learning · Uniform Convergence · Exercises</p><a class="pdf" href="pdf/lecture_5.pdf" aria-label="Read Lecture 5 (PDF)">[PDF]</a></div></article>
+<article><span class="number">06</span><div><h3>Uniform Convergence Bounds</h3><p>Covering · Rademacher Complexity · Exercises</p><a class="pdf" href="pdf/lecture_6.pdf" aria-label="Read Lecture 6 (PDF)">[PDF]</a></div></article>
+<article><span class="number">07</span><div><h3>Algorithmic Generalization Bounds</h3><p>Empirical Risk Minimizers · Stability · Exercises</p><a class="pdf" href="pdf/lecture_7.pdf" aria-label="Read Lecture 7 (PDF)">[PDF]</a></div></article>
+<article><span class="number">08</span><div><h3>Stability analysis for Gradient Descent</h3><p>The strongly convex case · The General Case · Smooth Functions</p><a class="pdf" href="pdf/lecture_8.pdf" aria-label="Read Lecture 8 (PDF)">[PDF]</a></div></article>
+<article><span class="number">09</span><div><h3>Stochastic Gradient Descent</h3><p>Stochastic Gradient Descent · SGD under Structural Assumptions · Exercises</p><a class="pdf" href="pdf/lecture_9.pdf" aria-label="Read Lecture 9 (PDF)">[PDF]</a></div></article>
+<h2 id="lower-bounds">Part III — Lower bounds</h2>
+<article><span class="number">10</span><div><h3>Information-Theoretic Lower Bounds</h3><p>The problem of a biased coin · Lower Bounds for Convex Lipschitz Functions · Lower Bounds for Strongly Convex Functions · Exercises</p><a class="pdf" href="pdf/lecture_10.pdf" aria-label="Read Lecture 10 (PDF)">[PDF]</a></div></article>
+<article><span class="number">11</span><div><h3>Empirical Misalignment Bounds</h3><p>Feldman’s Function · Lower Bounds for Uniform Convergence · Lower Bounds for Empirical Risk Minimizers · Exercises</p><a class="pdf" href="pdf/lecture_11.pdf" aria-label="Read Lecture 11 (PDF)">[PDF]</a></div></article>
+<article><span class="number">12</span><div><h3>Algorithmic Lower Bounds</h3><p>The Sample-Dependent Oracle Model · Lower Bounds for Gradient Descent · Exercises</p><a class="pdf" href="pdf/lecture_12.pdf" aria-label="Read Lecture 12 (PDF)">[PDF]</a></div></article>
+</main>
+<footer><a href="../">Academic homepage</a> · <a href="https://www.rlivni.sites.tau.ac.il/">Original university website</a></footer>
+</body>
+</html>
