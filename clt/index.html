@@ -86,13 +86,6 @@
 </style>
 <style>
   .course-status { margin: 12px 0; padding: 8px 10px; border: 1px solid #999; background: #f6f6f6; }
-  .lecture-videos { grid-column: 2; min-width: 0; }
-  .lecture-videos h4 { margin: 0 0 5px; }
-  .lecture-videos details { margin: 4px 0; padding: 5px 8px; border: 1px solid #aaa; }
-  .lecture-videos summary { cursor: pointer; }
-  .lecture-videos video { display: block; width: 100%; max-width: 640px; height: auto; margin: 8px 0 4px; background: #171717; }
-  .duration, .forthcoming { color: #4e5c67; }
-  .forthcoming { background: transparent; border-color: transparent; white-space: normal; }
   .later-topics { margin: 8px 0; }
 </style>
 </head>
@@ -118,33 +111,9 @@
       <span class="number">02</span>
       <div>
         <h3>The PAC Model</h3>
-        <p>The learning problem · PAC learning · Learning finite classes · The agnostic setting</p>
+        <p>The learning problem · <a href="video/pac-learning.mp4">PAC learning (video)</a> · <a href="video/finite-classes.mp4">Learning finite classes (video)</a> · <a href="video/agnostic-learning.mp4">The agnostic setting (video)</a></p>
         <a class="pdf" href="pdf/lecture_2.pdf" aria-label="Read Lecture 2, The PAC Model (PDF)">PDF</a>
       </div>
-      <section class="lecture-videos" aria-labelledby="lecture-2-videos">
-        <h4 id="lecture-2-videos">Videos</h4>
-        <details>
-          <summary>PAC Learning <span class="duration">(7:15)</span></summary>
-          <video controls preload="none" playsinline aria-label="PAC Learning" width="640" height="360">
-            <source src="video/pac-learning.mp4" type="video/mp4">
-          </video>
-          <a href="video/pac-learning.mp4">Open PAC Learning (MP4)</a>
-        </details>
-        <details>
-          <summary>Learning Finite Classes <span class="duration">(7:24)</span></summary>
-          <video controls preload="none" playsinline aria-label="Learning Finite Classes" width="640" height="360">
-            <source src="video/finite-classes.mp4" type="video/mp4">
-          </video>
-          <a href="video/finite-classes.mp4">Open Learning Finite Classes (MP4)</a>
-        </details>
-        <details>
-          <summary>Agnostic Learning <span class="duration">(8:02)</span></summary>
-          <video controls preload="none" playsinline aria-label="Agnostic Learning" width="640" height="360">
-            <source src="video/agnostic-learning.mp4" type="video/mp4">
-          </video>
-          <a href="video/agnostic-learning.mp4">Open Agnostic Learning (MP4)</a>
-        </details>
-      </section>
     </article>
     <article id="lecture-3">
       <span class="number">03</span>
@@ -165,9 +134,9 @@
     <article id="lecture-5">
       <span class="number">05</span>
       <div>
-        <h3>Neural Networks</h3>
-        <p>VC dimension of neural networks</p>
-        <span class="pdf forthcoming">Notes forthcoming</span>
+        <h3>The Hypothesis Class of Neural Networks</h3>
+        <p>Expressivity · Deep networks · VC dimension and sample complexity</p>
+        <a class="pdf" href="pdf/lecture_5.pdf" aria-label="Read Lecture 5, The Hypothesis Class of Neural Networks (PDF)">PDF</a>
       </div>
     </article>
     <h2 id="computational-learning">Part II — Computational learning theory</h2>
