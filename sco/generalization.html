@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Generalization in Stochastic Convex Optimization | Roi Livni</title>
-  <meta name="description" content="A reading guide to uniform convergence, empirical risk minimization, stability of gradient methods, and generalization lower bounds in Roi Livni’s stochastic convex optimization lecture notes.">
+  <meta name="description" content="A research guide to generalization in stochastic convex optimization. Models, theorem rates, proof techniques, and references on uniform convergence, ERM, stability, gradient methods, and information complexity.">
   <link rel="canonical" href="https://rlivni.github.io/sco/generalization.html">
   <style>
   html { background: #c0c0c0; }
@@ -83,42 +83,141 @@
     .pdf { display: inline-block; margin-top: 2px; }
   }
   main section p { margin: 8px 0; }
+  main section { margin-top: 24px; }
+  main h3 { margin-bottom: 4px; }
+  main dt { font-weight: bold; margin-top: 8px; }
+  main dd { margin-inline-start: 16px; }
+  main li { margin-block: 6px; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { vertical-align: top; text-align: left; border: 1px solid #aaa; padding: 6px 8px; }
+  thead th { background: #eee; }
 </style>
 </head>
 <body class="sco">
   <nav aria-label="Main navigation"><a href="./">← SCO lecture notes</a></nav>
   <header>
     <h1>Generalization in Stochastic Convex Optimization</h1>
-    <p>A reading guide to the lecture notes by Roi Livni, Tel Aviv University.</p>
+    <p>Models, theorems, and proof techniques from the lecture notes and research of Roi Livni and collaborators.</p>
   </header>
-  <main>
+  <nav class="contents" aria-label="On this page">
+    <a href="#framework">Models</a><a href="#landscape">Rates</a><a href="#uniform-convergence">Uniform convergence</a><a href="#erm">ERM</a><a href="#stability">Stability</a><a href="#gradient-methods">GD and SGD</a><a href="#lower-bounds">Lower bounds</a><a href="#information">Information complexity</a><a href="#implicit-bias">Implicit bias</a><a href="#connections">Connections</a><a href="#sources">Sources</a>
+  </nav>
+  <main id="research-guide">
     <section id="framework">
-      <h2>Population risk and empirical risk</h2>
-      <p>In stochastic convex optimization (SCO), each example defines a convex loss. Population risk is the expected loss under the data distribution. Empirical risk is the average loss on the training sample. A generalization bound can control the difference between these risks at a learned point. A learning guarantee instead controls its excess population risk relative to the best feasible point.</p>
-      <p><a href="pdf/lecture_5.pdf">Lecture 5 — Stochastic Optimization (PDF)</a></p>
+      <h2>Models and guarantees</h2>
+      <p>Let <var>W</var> be a convex feasible set, let <var>S</var> = (<var>z</var><sub>1</sub>, …, <var>z</var><sub>m</sub>) be i.i.d. from <var>D</var>, and let <var>f</var>(·, <var>z</var>) be convex. Write <var>F</var>(<var>w</var>) = E<sub><var>z</var>∼<var>D</var></sub> <var>f</var>(<var>w</var>, <var>z</var>) for the population risk and <var>F</var><sub><var>S</var></sub>(<var>w</var>) = <var>m</var><sup>−1</sup>∑<sub><var>i</var></sub> <var>f</var>(<var>w</var>, <var>z</var><sub><var>i</var></sub>) for the empirical risk. The baseline is the Euclidean unit ball with convex 1-Lipschitz losses. Some results change the geometry, impose smoothness or strong convexity, or constrain how the algorithm sees the sample. <a href="pdf/lecture_5.pdf">Lecture 5</a></p>
+      <dl>
+        <dt>Uniform convergence</dt>
+        <dd>Control sup<sub><var>w</var>∈<var>W</var></sub> |<var>F</var><sub><var>S</var></sub>(<var>w</var>) − <var>F</var>(<var>w</var>)|. For an additive <var>τ</var>-approximate ERM, this gives excess population risk at most twice the supremum plus <var>τ</var>.</dd>
+        <dt>ERM learnability</dt>
+        <dd>Control population excess for points with <var>F</var><sub><var>S</var></sub>(<var>w</var>) ≤ inf<sub><var>v</var>∈<var>W</var></sub> <var>F</var><sub><var>S</var></sub>(<var>v</var>) + <var>τ</var>. The quantifier matters. A bad minimizer can coexist with a good one, whereas a lower bound for every approximate minimizer rules out any tie-breaking rule.</dd>
+        <dt>Algorithmic learnability</dt>
+        <dd>Control <var>F</var>(<var>A</var>(<var>S</var>)) − inf<sub><var>w</var>∈<var>W</var></sub> <var>F</var>(<var>w</var>) for a specified algorithm <var>A</var>. For first-order methods, record whether each update uses fresh data, reused examples, or an empirical average of subgradients. Count samples and oracle queries separately.</dd>
+      </dl>
     </section>
+
+    <section id="landscape">
+      <h2>Sample-complexity landscape</h2>
+      <p>For bounded convex Lipschitz losses on the Euclidean unit ball in dimension <var>d</var>, these are worst-case sample bounds at constant confidence, suppressing universal constants. The ERM row uses additive empirical slack of order <var>ε</var> for its upper bound and includes exact ERM for its lower bound.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Sample complexity across three guarantees">
+        <table>
+          <thead><tr><th scope="col">Guarantee</th><th scope="col">Samples for error of order <var>ε</var></th><th scope="col">References</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Uniform convergence</th><td>Ω(<var>d</var>/<var>ε</var><sup>2</sup>) and O(<var>d</var> log(1/<var>ε</var>)/<var>ε</var><sup>2</sup>)</td><td><a href="pdf/lecture_6.pdf">Lecture 6, Thm. 6.1</a> and <a href="pdf/lecture_11.pdf">Lecture 11, Thm. 11.2</a></td></tr>
+            <tr><th scope="row">All empirical minimizers</th><td>Ω(<var>d</var>/<var>ε</var> + 1/<var>ε</var><sup>2</sup>) and O(<var>d</var> log(1/<var>ε</var>)/<var>ε</var> + 1/<var>ε</var><sup>2</sup>)</td><td><a href="pdf/lecture_11.pdf">Lecture 11, Thm. 11.4</a> and <a href="#carmon-erm">Carmon, Livni and Yehudayoff, Thm. 1</a></td></tr>
+            <tr><th scope="row">Best learning algorithm</th><td>Θ(1/<var>ε</var><sup>2</sup>)</td><td><a href="pdf/lecture_9.pdf">Lecture 9, Thms. 9.1–9.2</a> and <a href="pdf/lecture_10.pdf">Lecture 10, Thm. 10.3</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The ERM row measures a guarantee simultaneous over the entire set of empirical minimizers. Its lower bound permits the bad minimizer to depend on the sample. The linear-dimension result below addresses the stronger question of whether choosing a different minimizer can avoid failure. <a href="#all-erms">All ERMs can fail</a></p>
+    </section>
+
     <section id="uniform-convergence">
-      <h2>Uniform convergence bounds</h2>
-      <p>Uniform convergence controls the empirical-to-population risk gap simultaneously over the feasible set. This makes the guarantee applicable to points chosen using the sample, including empirical minimizers. The notes cover covering arguments and Rademacher complexity, then give lower bounds for uniform convergence.</p>
-      <p><a href="pdf/lecture_6.pdf">Lecture 6 — Uniform Convergence Bounds (PDF)</a> · <a href="pdf/lecture_11.pdf">Lecture 11 — Empirical Misalignment Bounds (PDF)</a></p>
-      <p><a href="./#lecture-6">Lecture 6 in the course index</a> · <a href="./#lecture-11">Lecture 11 in the course index</a></p>
+      <h2>Uniform convergence and empirical misalignment</h2>
+      <p><strong>Upper bound.</strong> Cover the parameter ball at scale <var>ε</var>/<var>L</var>, apply concentration to empirical losses at the net points, then use Lipschitzness to extend the bound to the ball. For generalized linear losses on a norm-bounded Euclidean predictor class, symmetrization and contraction reduce the problem to linear Rademacher complexity and give dimension-independent uniform convergence. The structural restriction is on how the loss depends on the parameter. <a href="pdf/lecture_6.pdf">Lecture 6, Thms. 6.1, 6.4 and 6.6</a></p>
+      <p><strong>Lower-bound construction.</strong> Start from exponentially many unit vectors with pairwise inner products at most 1/2. A datum is a random subset of the packing. The loss is the maximum of the constant 1/2 and the linear forms indexed by the subset. At a packing vector, the loss reveals its membership bit. This embeds many independent bounded statistical coordinates in a single convex Lipschitz loss family. The same construction also produces empirical minimizers that avoid all sampled penalties while incurring a population penalty. <a href="pdf/lecture_11.pdf">Lecture 11, Definition 11.1 and Thms. 11.2 and 11.4</a> · <a href="#feldman">Feldman (2016)</a></p>
     </section>
+
     <section id="erm">
-      <h2>Empirical risk minimization (ERM)</h2>
-      <p>Empirical risk minimization selects a minimizer of the sample-average loss. The notes study empirical minimizers through algorithmic stability and examine constructions in which empirical and population risk are misaligned. This separates questions about the behavior of ERM from questions about what a suitable learning algorithm can achieve.</p>
-      <p><a href="pdf/lecture_7.pdf">Lecture 7 — Algorithmic Generalization Bounds (PDF)</a> · <a href="pdf/lecture_11.pdf">Lecture 11 — Empirical Misalignment Bounds (PDF)</a></p>
-      <p>Further reading: <a href="https://arxiv.org/abs/2311.05398">The Sample Complexity of ERMs in Stochastic Convex Optimization</a> · <a href="https://arxiv.org/abs/2602.08350">All ERMs Can Fail in Stochastic Convex Optimization: Lower Bounds in Linear Dimension</a>.</p>
+      <h2>ERM upper bounds and forced overfitting</h2>
+      <h3 id="erm-fast-rate">A faster uniform guarantee for approximate ERMs</h3>
+      <p>For bounded convex 1-Lipschitz losses on the Euclidean unit ball, Theorem 1 of Carmon, Livni and Yehudayoff gives a simultaneous bound for all candidates whose empirical risk is within <var>ε</var> of the empirical risk of a population minimizer. With <var>m</var> = O(<var>d</var> log(1/<var>ε</var>)/<var>ε</var> + 1/<var>ε</var><sup>2</sup>), all such candidates have population excess O(<var>ε</var>) with probability at least 3/4. This includes additive <var>ε</var>-approximate ERMs. <a href="#carmon-erm">Paper, Thm. 1</a> · <a href="pdf/lecture_7.pdf">Lecture 7, Thm. 7.1</a></p>
+      <p><strong>Proof.</strong> Choose supporting subgradients at a population minimizer and split each loss increment into a linear term and a nonnegative convexity residual. Concentrate the average subgradient in dual norm. For the residual, boundedness gives a second-moment bound proportional to its mean. Bernstein’s inequality can therefore exclude large-residual candidates with probability exp(−Ω(<var>mε</var>)), enough to union-bound over a parameter net at the faster dimension-dependent rate. The paper extends the argument to general norm balls and isolates a dual-norm Rademacher term. <a href="#carmon-erm">Paper, Thms. 1–2 and proof sections</a></p>
+      <h3 id="all-erms">All ERMs can fail, even with a unique empirical minimizer</h3>
+      <p>Burla and Livni construct 1-Lipschitz, <var>m</var><sup>−3/2</sup>-strongly convex per-example losses on a Euclidean ball in dimension 6<var>m</var>. With probability at least 1/2, every empirical minimizer accurate to a sufficiently small constant times <var>m</var><sup>−3/2</sup> has constant-order excess population risk. Strong convexity makes the exact ERM unique. Theorem 3.2 varies the curvature <var>λ</var> from <var>m</var><sup>−3/2</sup> to <var>m</var><sup>−1/2</sup> and forces population excess Ω(1/(<var>λm</var><sup>3/2</sup>)) for every empirical minimizer with additive slack at most a sufficiently small constant times 1/(<var>λm</var><sup>3</sup>). <a href="#burla-erm">Paper, Thms. 3.1–3.2</a></p>
+      <p><strong>Proof.</strong> Use a code block containing Feldman-type overfitting directions and a message block that records the sample’s counts. Convex maxima of affine forms use the message to select and favor a bad codeword. Quadratic curvature converts a small empirical objective gap into proximity to the forced minimizer. Section 5 gives the construction with a simpler dimension bound first, and Appendix A handles linear dimension. <a href="#burla-erm">Paper, §§5.1–5.2 and Appendix A</a></p>
     </section>
+
     <section id="stability">
-      <h2>Stability bounds for gradient methods</h2>
-      <p>Algorithmic stability controls how much a learner’s output loss changes when one training example is replaced. This can yield a generalization bound for the algorithm’s output even when a bound uniform over the feasible set is too loose. The gradient descent lecture treats strongly convex, general convex, and smooth settings. The stochastic gradient descent lecture studies SGD and the role of structural assumptions.</p>
-      <p><a href="pdf/lecture_7.pdf">Lecture 7 — Algorithmic Generalization Bounds (PDF)</a> · <a href="pdf/lecture_8.pdf">Lecture 8 — Stability Analysis for Gradient Descent (PDF)</a> · <a href="pdf/lecture_9.pdf">Lecture 9 — Stochastic Gradient Descent (PDF)</a></p>
+      <h2>Stability bounds</h2>
+      <p>Replace one example in <var>S</var> by an independent draw. The replace-one identity expresses the expected generalization gap in terms of the change in loss under this replacement. Uniform stability bounds the loss change for every pair of neighboring samples and every test point. Expected excess population risk also requires an empirical optimization or comparator bound. <a href="pdf/lecture_7.pdf">Lecture 7, Thm. 7.4</a></p>
+      <p><strong>Regularized ERM.</strong> For convex <var>L</var>-Lipschitz losses and a <var>λ</var>-strongly convex regularizer, the exact regularized minimizer has uniform stability O(<var>L</var><sup>2</sup>/(<var>λm</var>)). Additive optimization error <var>τ</var> contributes O(<var>L</var>√(<var>τ</var>/<var>λ</var>)). The proof compares neighboring strongly convex objectives using quadratic growth and cancellation of all unchanged summands. Balancing the stability term against the quadratic penalty on a comparator of norm at most <var>R</var> gives O(<var>LR</var>/√<var>m</var>) expected excess. This uses a tunable regularizer and is compatible with the weak-curvature construction for exact ERM above. <a href="pdf/lecture_7.pdf">Lecture 7, Thms. 7.6 and 7.9</a></p>
+      <p><strong>Full-batch iterates.</strong> For convex <var>β</var>-smooth, <var>L</var>-Lipschitz losses, fixed step size <var>η</var> ≤ 2/<var>β</var> and data-independent initialization, the last iterate of GD has uniform stability O(<var>ηTL</var><sup>2</sup>/<var>m</var>) after <var>T</var> steps. Cocoercivity gives a nonexpansive common update. In the nonsmooth projected subgradient analysis, the bound for the averaged iterate also includes O(<var>ηL</var><sup>2</sup>√<var>T</var>). <a href="pdf/lecture_8.pdf">Lecture 8, Thms. 8.3 and 8.5</a> · <a href="#sgd-gd">Amir, Koren and Livni</a></p>
     </section>
+
+    <section id="gradient-methods">
+      <h2>Gradient methods and data access</h2>
+      <h3 id="fresh-sgd">Fresh-sample SGD</h3>
+      <p>Projected SGD processes an independent example at each step. The current iterate depends on earlier examples, so its expected loss on the fresh example is its expected population risk. The projection inequality telescopes, and convexity turns the average iterate into a predictor with expected excess O(<var>LR</var>/√<var>m</var>) on a ball of radius <var>R</var>. Lecture 9 also gives a high-probability argument. When the losses are globally <var>β</var>-smooth and share a zero-gradient minimizer almost surely, the descent lemma bounds each squared gradient norm by 2<var>β</var> times its loss gap. This yields expected excess at most 2<var>β</var> times the squared initial distance to that minimizer divided by the number of steps at the prescribed step size. <a href="pdf/lecture_9.pdf">Lecture 9, Thms. 9.1–9.5</a></p>
+      <p><strong>Benign underfitting.</strong> Population success of one-pass SGD can coexist with a large empirical optimization error and a large gap in the direction <var>F</var><sub><var>S</var></sub> − <var>F</var>. Koren et al. give a high-dimensional convex Lipschitz example where both quantities are constant in expectation at a step size of order <var>m</var><sup>−1/2</sup>, while expected population excess is O(<var>m</var><sup>−1/2</sup>). Their nonsmooth construction directs steps into coordinates penalized by earlier examples and typically missed by later ones. <a href="#benign-underfitting">Paper, Thm. 1 and Appendix B</a></p>
+      <h3 id="batch-gd">Projected full-batch subgradient descent</h3>
+      <p>In the convex Lipschitz Euclidean model, the stability-based expected excess bound for constant-step projected GD with averaged output has terms O(1/(<var>ηT</var>) + <var>ηT</var>/<var>m</var> + <var>η</var>√<var>T</var>) at unit scale. Livni’s lower bound gives Ω(min{<var>η</var>√<var>T</var> + 1/(<var>ηT</var>), 1}) in the dimension regime <var>d</var> ≥ <var>C</var>(<var>m</var> + <var>T</var><sup>1/3</sup>) for a universal <var>C</var>. Optimizing these two terms shows why reaching excess <var>ε</var> can require Ω(<var>ε</var><sup>−4</sup>) iterations. The proof combines Feldman-type directions, a max-of-affines trajectory, and an added coordinate encoding the sample to make the prescribed gradients unique along that trajectory. <a href="#livni-gd">Paper, Thm. 1, Cor. 2 and §4</a> · <a href="pdf/lecture_12.pdf">Lecture 12</a></p>
+      <p>The broader full-batch oracle model permits randomized adaptive queries to an empirical first-order oracle. The lower bound of Amir, Carmon, Koren and Livni also gives Ω(<var>ε</var><sup>−4</sup>) queries in sufficiently high dimension. A random embedding hides directions from queries that are allowed to leave the span of earlier responses. The dimension requirement and algorithm class differ from the projected-GD theorem. <a href="#full-batch">Paper, Thm. 1 and §3.3</a></p>
+      <h3 id="multi-pass">Multi-pass SGD</h3>
+      <p>For constant-step projected SGD with without-replacement epochs, Vansover-Hager, Koren and Livni show that two passes can already give constant excess at a step size of order <var>m</var><sup>−1/2</sup> that is appropriate for a single fresh pass. For <var>T</var> = <var>mK</var> steps and 2 ≤ <var>K</var> ≤ <var>m</var><sup>2</sup>, the lower bound in linear dimension is Ω(min{<var>η</var>√<var>T</var> + 1/(<var>ηT</var>), 1}) and covers arbitrary epoch permutations and suffix averages. The construction encodes the examples encountered during the first pass and exploits the recovered sample on subsequent updates. For sampling with replacement, the analogous construction uses a coupon-collector argument to ensure that the examples have been encountered. <a href="#multi-pass-paper">Paper, Thms. 3.1–3.2 and §5</a></p>
+      <h3 id="generalized-linear">Generalized linear SCO</h3>
+      <p>Here <var>f</var>(<var>w</var>; <var>x</var>, <var>y</var>) = ℓ(⟨<var>w</var>, φ(<var>x</var>)⟩, <var>y</var>) with bounded feature norm and a convex Lipschitz scalar loss. Amir, Livni and Srebro analyze unprojected full-batch GD from zero against the best bounded-norm comparator. With one iteration per sample in their parameter choice, both sample and iteration complexity are of order <var>ε</var><sup>−2</sup> up to logarithms. The proof compares the empirical trajectory to a sample-independent population trajectory and applies Rademacher bounds on translated balls around it. This is a structural positive result within the general SCO landscape. <a href="#outside-ball">Paper, Lemma 2.1, Thms. 3.1–3.2 and §5</a></p>
+    </section>
+
     <section id="lower-bounds">
-      <h2>Information-theoretic and algorithmic lower bounds</h2>
-      <p>Information-theoretic lower bounds apply to arbitrary learners and reflect how hard it is to distinguish data distributions from samples. Algorithmic lower bounds address particular procedures or access models. The notes develop the biased-coin testing reduction and study gradient descent using the sample-dependent oracle model.</p>
-      <p><a href="pdf/lecture_10.pdf">Lecture 10 — Information-Theoretic Lower Bounds (PDF)</a> · <a href="pdf/lecture_12.pdf">Lecture 12 — Algorithmic Lower Bounds (PDF)</a></p>
-      <p>Further reading: <a href="https://arxiv.org/abs/2404.04931">The Sample Complexity of Gradient Descent in Stochastic Convex Optimization</a>.</p>
+      <h2>Statistical and oracle lower bounds</h2>
+      <p><strong>Statistical hardness.</strong> Encode a biased-coin testing problem in a linear loss. The sign or presence of the bias determines which decisions have small excess. A successful learner at the proposed error scale would distinguish two product distributions whose total variation is too small for the desired success probability. This gives Ω(<var>LR</var>/√<var>m</var>) excess at constant probability in the convex Lipschitz model, even in one dimension. For the strongly convex variant, adding a known quadratic term makes excess risk quadratic in the error of estimating the bias. This yields an Ω(<var>L</var><sup>2</sup>/(<var>αm</var>)) lower bound for <var>α</var>-strongly convex losses with an <var>L</var>-Lipschitz residual after subtracting that quadratic. <a href="pdf/lecture_10.pdf">Lecture 10, Thms. 10.1, 10.3 and 10.5</a></p>
+      <p><strong>Oracle hardness.</strong> It is often simpler to design a sample-dependent sequence of valid subgradients, then realize it using a common loss construction and an oracle with no independent access to the rest of the sample. The lecture reduction adds an encoding coordinate and preserves the average trajectory in the original coordinates. The resulting algorithmic lower bound concerns an actual data-access model, beyond empirical misalignment alone. <a href="pdf/lecture_12.pdf">Lecture 12, Thms. 12.1–12.3</a></p>
+    </section>
+
+    <section id="information">
+      <h2>Information complexity, memorization and tracing</h2>
+      <h3 id="cmi">Conditional mutual information in Euclidean SCO</h3>
+      <p>Draw <var>m</var> independent pairs of examples from <var>D</var>, forming a supersample Z̃, and choose one member of each pair with independent fair bits <var>U</var>. Train on the selected examples <var>S</var>. Conditional mutual information (CMI) is <var>I</var>(<var>A</var>(<var>S</var>); <var>U</var> | Z̃). It measures how much the output reveals about the training choices when the pairs are known. <a href="#cmi-paper">Attias et al., Definition 3.2</a></p>
+      <p>For learners with a distribution-free excess-risk guarantee at accuracy <var>ε</var>, Attias et al. construct high-dimensional instances with CMI Ω(<var>ε</var><sup>−2</sup>) in convex Lipschitz SCO and Ω(<var>ε</var><sup>−1</sup>) under strong convexity, with the confidence and dimension hypotheses of the respective theorems. Separate results give membership inference with recall of the same orders in the corresponding regimes. At the optimal sample scale these lower bounds explain why the generic √(CMI/<var>m</var>) estimate can be too large to certify the learning rate. The earlier ordinary mutual-information result lower-bounds a different quantity, <var>I</var>(<var>A</var>(<var>S</var>); <var>S</var>). <a href="#cmi-paper">Attias et al., Thms. 4.1–4.2 and 4.5–4.6, §5.1</a> · <a href="#mi-paper">Livni, Thm. 1 and §3</a></p>
+      <p><strong>Proof.</strong> Use linear losses on a Euclidean ball, or add a quadratic term for the strongly convex problem, with biased sign vectors as examples. Accuracy forces alignment with the unknown population mean. A fingerprinting identity converts that alignment into expected correlation with selected examples. Scores on independent unselected examples concentrate, allowing training choices to be inferred from the learned output. <a href="#cmi-paper">Attias et al., §§6–7</a></p>
+      <h3 id="lp-traceability">Traceability in ℓ<sub>p</sub> geometry</h3>
+      <p>Voitovych et al. measure the expected number of training examples identified at a specified false-positive probability on a fresh example. The parameter set lies in the ℓ<sub>p</sub> unit ball, losses are Lipschitz in the matching norm, and the accuracy requirement is in expected excess risk. The hard-instance recall lower bounds scale as Ω(<var>α</var><sup>−2</sup>) for 1 ≤ <var>p</var> &lt; 2, with an additional log <var>d</var> factor available for <var>p</var> = 1, and Ω((6<var>α</var>)<sup>−<var>p</var></sup>) for 2 ≤ <var>p</var> &lt; ∞, under the stated dimension, sample size and soundness conditions. A sparse fingerprinting construction adapts the data’s support to the geometry. The paper also derives excess-risk lower bounds for approximate differential privacy. <a href="#lp-paper">Paper, Definitions 2.1–2.4, Thms. 2.5–2.8 and §3</a></p>
+    </section>
+
+    <section id="implicit-bias">
+      <h2>Limits of regularization as an explanation for SGD</h2>
+      <p>Dauber et al. ask whether the output of one-pass, fixed-step projected SGD can be explained by a preference for low values of a regularizer. Their counterexamples compare SGD’s output with points of no greater empirical loss. Theorem 2 defeats fixed admissible distribution-independent regularizers. Theorem 3 treats the class of strongly convex distribution-dependent regularizers under its dimension and step-size hypotheses. Theorem 4 shows that the set of solutions competitive in both empirical loss and penalty can remain statistically complex in the paper’s sense. The constructions use smooth losses with wide sets of minimizers, sample-induced motion on coordinate blocks, and a packing argument. These results limit the proposed regularizer-based explanation while remaining compatible with the fresh-sample generalization guarantee. <a href="#implicit-paper">Paper, Eq. (6), Thms. 2–4 and §5</a></p>
+    </section>
+
+    <section id="connections">
+      <h2>Connections across the results</h2>
+      <ul>
+        <li><strong>Global deviations versus excess risk.</strong> Uniform convergence treats all predictors as potential outputs. ERM needs to exclude only empirically competitive predictors. Centering at a population minimizer and controlling a nonnegative residual explains the faster <var>d</var>/<var>ε</var> term in the ERM upper bound. <a href="#uniform-convergence">Uniform convergence</a> · <a href="#erm-fast-rate">ERM upper bound</a></li>
+        <li><strong>Constructing a bad point versus reaching it.</strong> A packing can produce a bad empirical minimizer. The code-and-message construction can force all accurate ERMs near one. Trajectory constructions address the separate question of whether a gradient method actually reaches a bad point. Burla and Livni also analyze late full-batch GD in their construction. <a href="#all-erms">Forced ERM overfitting</a> · <a href="#batch-gd">GD lower bound</a> · <a href="#burla-erm">Burla and Livni, Thm. 3.4 and Appendix B</a></li>
+        <li><strong>Learning and retaining sample information.</strong> Replace-one stability can transfer empirical to population performance, while mutual-information and tracing results quantify what an accurate learner can reveal about its sample. The quantities and their quantifiers differ. In particular, optimal statistical accuracy can coexist with large CMI in the worst case. <a href="#stability">Stability bounds</a> · <a href="#cmi">CMI lower bounds</a></li>
+      </ul>
+    </section>
+
+    <section id="sources">
+      <h2>Papers and lecture notes</h2>
+      <p>The bibliography covers the SCO research discussed above. For other research areas, see the <a href="../#publications">full publication list</a>. The <a href="./">course index</a> links to all 12 lecture PDFs.</p>
+      <ol>
+        <li id="feldman">V. Feldman (2016). <a href="https://arxiv.org/abs/1608.04414">Generalization of ERM in Stochastic Convex Optimization: The Dimension Strikes Back</a>.</li>
+        <li id="carmon-erm">D. Carmon, R. Livni and A. Yehudayoff (AISTATS 2024). <a href="https://proceedings.mlr.press/v238/carmon24a.html">The Sample Complexity of ERMs in Stochastic Convex Optimization</a>.</li>
+        <li id="burla-erm">T. Burla and R. Livni (ICML 2026). <a href="https://proceedings.mlr.press/v306/burla26a.html">All ERMs Can Fail in Stochastic Convex Optimization: Lower Bounds in Linear Dimension</a>.</li>
+        <li id="sgd-gd">I. Amir, T. Koren and R. Livni (COLT 2021). <a href="https://arxiv.org/abs/2102.01117">SGD Generalizes Better Than GD (And Regularization Doesn’t Help)</a>.</li>
+        <li id="full-batch">I. Amir, Y. Carmon, T. Koren and R. Livni (NeurIPS 2021). <a href="https://arxiv.org/abs/2107.00469">Never Go Full Batch (in Stochastic Convex Optimization)</a>.</li>
+        <li id="livni-gd">R. Livni (NeurIPS 2024). <a href="https://arxiv.org/abs/2404.04931">The Sample Complexity of Gradient Descent in Stochastic Convex Optimization</a>.</li>
+        <li id="multi-pass-paper">S. Vansover-Hager, T. Koren and R. Livni (ICML 2025). <a href="https://proceedings.mlr.press/v267/vansover-hager25a.html">Rapid Overfitting of Multi-Pass Stochastic Gradient Descent in Stochastic Convex Optimization</a>.</li>
+        <li id="benign-underfitting">T. Koren, R. Livni, Y. Mansour and U. Sherman (NeurIPS 2022). <a href="https://arxiv.org/abs/2202.13361v4">Benign Underfitting of Stochastic Gradient Descent</a>.</li>
+        <li id="outside-ball">I. Amir, R. Livni and N. Srebro (NeurIPS 2022). <a href="https://arxiv.org/abs/2202.13328">Thinking Outside the Ball: Optimal Learning with Gradient Descent for Generalized Linear Stochastic Convex Optimization</a>.</li>
+        <li id="mi-paper">R. Livni (NeurIPS 2023). <a href="https://arxiv.org/abs/2302.04925">Information Theoretic Lower Bounds for Information Theoretic Upper Bounds</a>.</li>
+        <li id="cmi-paper">I. Attias, G. K. Dziugaite, M. Haghifam, R. Livni and D. M. Roy (ICML 2024). <a href="https://proceedings.mlr.press/v235/attias24a.html">Information Complexity of Stochastic Convex Optimization: Applications to Generalization and Memorization</a>. See also the <a href="https://arxiv.org/abs/2402.09327v2">revised preprint</a> for sharper dimension conditions.</li>
+        <li id="lp-paper">S. Voitovych, M. Haghifam, I. Attias, G. K. Dziugaite, R. Livni and D. M. Roy (NeurIPS 2025). <a href="https://arxiv.org/abs/2502.17384">On Traceability in ℓ<sub>p</sub> Stochastic Convex Optimization</a>.</li>
+        <li id="implicit-paper">A. Dauber, M. Feder, T. Koren and R. Livni (NeurIPS 2020). <a href="https://arxiv.org/abs/2003.06152">Can Implicit Bias Explain Generalization? Stochastic Convex Optimization as a Case Study</a>.</li>
+      </ol>
     </section>
   </main>
   <footer><a href="./">All 12 SCO lectures</a> · <a href="../">Roi Livni’s academic homepage</a></footer>
