@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lecture 2 · Define a generalization bound — Learning Theory in Lean</title>
-  <meta name="description" content="Define uniform convergence for a finite class, geometric margin rates for linear classifiers, and rates for named learners.">
+  <meta name="description" content="Define uniform convergence for a finite class, the Perceptron margin rate, and the sample size for averaged projected SGD.">
   <link rel="canonical" href="https://rlivni.github.io/learning-theory/bounds.html">
   <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
   <link rel="stylesheet" href="guide.css">
@@ -24,8 +24,8 @@
   <nav class="contents guide-contents" aria-label="In this lecture">
     <a href="#rate">One rate</a>
     <a href="#uniform">Uniform convergence</a>
-    <a href="#margin">Linear margins</a>
-    <a href="#algorithm">Rates for a learner</a>
+    <a href="#margin">Perceptron</a>
+    <a href="#algorithm">Projected SGD</a>
   </nav>
 
   <main>
@@ -75,40 +75,46 @@ def FiniteUniformRate (N : LearningTheory.Rate) : Prop :=
     </section>
 
     <section aria-labelledby="margin">
-      <h2 id="margin">A margin rate for linear classifiers</h2>
+      <h2 id="margin">The dimension-free Perceptron rate</h2>
+      <p>Return to the <a href="problem.html#linear-class">linear classifiers</a> <var>f<sub>w</sub>(x) = sgn(w · x)</var>. Suppose <var>‖x‖₂ ≤ 1</var> almost surely. How many examples does Perceptron need if a unit vector separates the distribution with margin <var>1/2</var>?</p>
 
-      <h3 id="sample-score">Measure the training margin</h3>
-      <p>Use the <a href="problem.html#linear-class">linear classifiers from Lecture 1</a> in a fixed dimension <var>d ≥ 1</var>. Assume <var>‖x‖₂ ≤ 1</var> almost surely under <var>D</var>. For <var>w ≠ 0</var>, the signed geometric margin of <var>(x,y)</var> is <var>a<sub>w</sub>(x,y) = y(w · x)/‖w‖₂</var>. Set <var>a<sub>0</sub> = 0</var>.</p>
-      <div class="formula"><var>ρ<sub>m</sub>(s,w) = min<sub>1≤i≤m</sub> a<sub>w</sub>(x<sub>i</sub>,y<sub>i</sub>)</var>.</div>
-      <p>Fix a cutoff, say <var>γ = 1/2</var>. We want a bound for every <var>w</var> whose margin on <em>every</em> point in the sample exceeds <var>1/2</var>. Which weights qualify depends on the sample.</p>
+      <h3>Fix the margin and the output rule</h3>
+      <p>More generally, fix <var>0 &lt; γ ≤ 1</var>. Assume there is a vector <var>w<sup>★</sup></var> of norm at most one with <var>y(w<sup>★</sup> · x) ≥ γ</var> almost surely under <var>D</var>. This is the <a href="problem.html#distributions">restriction on the distribution from Lecture 1</a>.</p>
+      <p>Start at <var>w<sub>0</sub> = 0</var>. At step <var>i</var>, predict <var>sgn(w<sub>i−1</sub> · x<sub>i</sub>)</var>, with <var>sgn(0) = +1</var>. Add <var>y<sub>i</sub>x<sub>i</sub></var> to the weight on a mistake. The mistake bound is <var>1/γ²</var>. For the population-error guarantee, choose <var>T</var> uniformly from <var>{0,…,m−1}</var>, independently of the sample, and return the classifier with weight <var>w<sub>T</sub></var>. <a href="../clt/pdf/lecture_6.pdf#page=4">CLT Lecture 6, Theorems 6.1 and 6.2</a></p>
 
-      <h3>Define a rate for that cutoff</h3>
-      <p>For cutoff <var>1/2</var>, approximate each normalized weight within distance <var>1/4</var> using a finite cover of the unit ball. The cover has at most <var>10<sup>d</sup></var> points. Take the log of this upper bound, add the confidence term <var>log(1/δ)</var>, and divide by <var>ε</var>. This gives the threshold for weights whose margins clear the cutoff on every training point.</p>
-      <div class="formula"><var>N<sub>d,1/2</sub>(ε,δ) = ⌈[d log 10 + log(1/δ)]/ε⌉</var>.</div>
-      <p>For a cutoff <var>0 &lt; γ ≤ 1</var>, use a cover at radius <var>γ/2</var> with size at most <var>(5/γ)<sup>d</sup></var>. Replace <var>10</var> in the formula by <var>5/γ</var>. For <var>γ &gt; 1</var> there are no qualifying weights on the bounded-input samples.</p>
+      <h3>Turn the error bound into a rate</h3>
+      <p>Theorem 6.2 bounds the population error of this output by <var>1/(δγ²m)</var> with probability at least <var>1−δ</var> over <var>(S,T)</var>. At margin <var>1/2</var>, we want <var>4/(δm) ≤ ε</var>. Solving for <var>m</var> gives an ordinary two-input rate.</p>
+      <div class="formula"><var>N<sub>1/2</sub>(ε,δ) = ⌈4/(εδ)⌉</var>.</div>
+      <p>For general <var>γ</var>, replace <var>4</var> by the mistake bound <var>1/γ²</var>. The resulting family assigns one <code>Rate</code> to each margin assumption. The input radius and margin determine the mistake bound in every dimension.</p>
+      <div class="formula"><var>N<sub>γ</sub>(ε,δ) = ⌈1/(δγ²ε)⌉</var>.</div>
       <div class="code-block">
-        <div class="code-caption"><span>Choose a linear margin rate by cutoff</span><button type="button" data-copy="margin-rate-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the family of rates for linear margins"><code id="margin-rate-code">noncomputable def linearMarginRates (d : ℕ) : ℝ → LearningTheory.Rate :=
-  fun γ =>
-    if 0 &lt; γ ∧ γ ≤ 1 then
-      fun ε δ => ⌈((d : ℝ) * Real.log (5 / γ) + Real.log (1 / δ)) / ε⌉₊
-    else fun _ _ => 0</code></pre>
-      </div>
-      <p>With <code>d</code> fixed, <code>linearMarginRates d (1 / 2)</code> selects an ordinary <code>Rate</code>. Applying that function to <code>ε</code> and <code>δ</code> gives a number. The family uses the same imports as the finite-class rate above.</p>
+        <div class="code-caption"><span>A family of Perceptron rates and its value at margin 1/2</span><button type="button" data-copy="margin-rate-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean declarations of the Perceptron rates"><code id="margin-rate-code">noncomputable def perceptronRates : ℝ → LearningTheory.Rate :=
+  fun γ => fun ε δ => ⌈1 / (δ * γ ^ 2 * ε)⌉₊
 
-      <h3>State the guarantee for all cutoffs on one sample</h3>
-      <p>For each positive sample size <var>m</var>, define the event <var>E</var> as follows.</p>
-      <div class="formula">
-        <var>s ∈ E</var> if and only if for every <var>γ &gt; 0</var> and every <var>w ∈ ℝ<sup>d</sup></var>,
-        <div class="formula-event">
-          if <var>m ≥ N<sub>d,γ</sub>(ε,δ)</var> and <var>ρ<sub>m</sub>(s,w) &gt; γ</var>, then <var>err<sub>D</sub>(f<sub>w</sub>) ≤ ε</var>.
-        </div>
+noncomputable def rateAtHalf : LearningTheory.Rate :=
+  perceptronRates (1 / 2)</code></pre>
       </div>
-      <p>The claim is <var>ℙ<sub>S∼D<sup>m</sup></sub>[S ∈ E] ≥ 1 − δ</var>. A positive training margin gives zero empirical error, so the conclusion bounds the generalization gap as well. The rate sets the sample threshold for each cutoff. The event covers the cutoff and classifier you choose after seeing the sample, provided both conditions hold.</p>
-      <p>As the cutoff grows within <var>(0,1]</var>, the threshold falls and the set of qualifying weights shrinks. If any of these cutoffs meets the sample-size condition, the smallest such cutoff covers all the larger ones on the same sample.</p>
+      <p>For each <var>D</var> satisfying the margin assumption and each positive <var>m ≥ N<sub>γ</sub>(ε,δ)</var>, the claim is</p>
+      <div class="formula"><var>ℙ<sub>S,T</sub>[ err<sub>D</sub>(w<sub>T</sub>) ≤ ε ] ≥ 1 − δ</var>.</div>
+      <p>For example, <code>rateAtHalf</code> at <var>ε = 0.1</var> and <var>δ = 0.05</var> gives <var>800</var> examples. At this sample size the returned classifier has population error at most <var>10%</var> with probability at least <var>95%</var>.</p>
+
+      <h3 id="sample-score">What if you measure the margin on the training sample?</h3>
+      <p>The Perceptron theorem fixes <var>γ</var> as an assumption on <var>D</var>. Suppose we assume only <var>‖x‖₂ ≤ 1</var> almost surely and want a guarantee for any weight with a large observed margin. For <var>w ≠ 0</var>, define its score by</p>
+      <div class="formula"><var>ρ<sub>m</sub>(s,w) = min<sub>1≤i≤m</sub> y<sub>i</sub>(w · x<sub>i</sub>)/‖w‖₂</var>.</div>
+      <p>Set <var>ρ<sub>m</sub>(s,0) = 0</var>. To choose both the cutoff and the weight after seeing <var>S</var>, we need a separate family of rates <var>B<sub>γ</sub></var> with the following simultaneous guarantee. For every admissible <var>D</var> and each positive <var>m</var>, require</p>
+      <div class="formula">
+        <var>ℙ<sub>S∼D<sup>m</sup></sub>[</var>
+        <div class="formula-event">
+          for every <var>γ &gt; 0</var> and every <var>w ∈ ℝ<sup>d</sup></var>,<br>
+          if <var>m ≥ B<sub>γ</sub>(ε,δ)</var> and <var>ρ<sub>m</sub>(S,w) &gt; γ</var>, then <var>err<sub>D</sub>(w) ≤ ε</var>
+        </div>
+        <var>] ≥ 1 − δ</var>.
+      </div>
+      <p>A positive score implies zero training error, so the population error here equals the generalization gap. Establishing this event for <var>B<sub>γ</sub></var> requires a bound uniform over the qualifying weights. The Perceptron rate above controls one algorithm's output.</p>
       <details>
-        <summary>Lean statement for general scores</summary>
-        <p>Lean's <code>failureProb</code> bounds the outer probability of the complement of the event. In the definition, both the cutoff and hypothesis are quantified inside <code>fun s =&gt;</code>.</p>
+        <summary>Lean statement for fixed and sample-dependent scores</summary>
+        <p>In the guide's definition below, <code>failureProb</code> bounds the outer probability of the complement of the event. The cutoff and hypothesis both appear inside <code>fun s =&gt;</code>.</p>
         <div class="code-block">
           <div class="code-caption"><span>The score rule and the family of rates</span><button type="button" data-copy="margin-code" hidden>Copy Lean</button></div>
           <pre tabindex="0" aria-label="Lean proposition for the simultaneous margin guarantee"><code id="margin-code">import LearningTheory.Properties
@@ -127,47 +133,77 @@ def scoreMarginRate {H Z : Type} [MeasurableSpace Z]
             populationRisk P D h ≤ empiricalRisk P s h + ε) ≤
         ENNReal.ofReal δ</code></pre>
         </div>
-        <p>For the linear example, supply the bounded-input problem, the training-margin rule and <code>linearMarginRates d</code>. A sample-independent score <code>q : H → ℝ</code> fits the same statement as <code>fun _ _ h =&gt; q h</code>. Another sample-dependent score, for SCO, is one minus the empirical variance of the losses at <var>w</var>. The two-sided gap version also bounds empirical loss minus population loss by <var>ε</var>.</p>
+        <p>For the geometric margin, supply the rule <var>ρ<sub>m</sub>(s,w)</var>. A fixed score <code>q : H → ℝ</code> fits the same statement as <code>fun _ _ h =&gt; q h</code>. For a two-sided gap, also require empirical loss to be at most population loss plus <var>ε</var>.</p>
       </details>
       <details>
-        <summary>A version using empirical margin loss</summary>
-        <p>Let <var>err<sub>γ,s</sub>(w)</var> be the fraction of points in <var>s</var> with <var>a<sub>w</sub>(x,y) ≤ γ</var>. A different claim requires <var>err<sub>D</sub>(f<sub>w</sub>) ≤ err<sub>γ,s</sub>(w) + ε</var> for every <var>γ &gt; 0</var> and <var>w</var> whenever the threshold for that claim is met. The cutoff now sets the empirical loss used in the comparison. A two-sided version bounds the absolute difference from that empirical loss.</p>
+        <summary>How the empirical margin-loss statement differs</summary>
+        <p>Let <var>err<sub>γ,s</sub>(w)</var> be the fraction of sample points whose signed margin is at most <var>γ</var>, taking the signed margin of the zero vector to be zero. Here the claim is <var>err<sub>D</sub>(w) ≤ err<sub>γ,s</sub>(w) + ε</var> for all weights and cutoffs that meet the sample-size condition. It allows some points to fall below the cutoff.</p>
       </details>
     </section>
 
     <section aria-labelledby="algorithm">
-      <h2 id="algorithm">Give a rate for one learner</h2>
-      <p>Fix the learner <var>A</var>. For each sample size <var>m</var> and sample <var>s</var>, it returns <var>A<sub>m</sub>(s)</var>. Use a <code>Rate</code> <var>N<sub>A</sub>(ε,δ)</var> for this learner. For each positive <var>m ≥ N<sub>A</sub>(ε,δ)</var>, the condition you choose must hold with probability at least <var>1 − δ</var> over <var>S∼D<sup>m</sup></var>.</p>
-      <table class="guide-table">
-        <thead><tr><th scope="col">Claim</th><th scope="col">Condition on the output</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Generalization gap</th><td><var>Δ<sub>D,S</sub>(A<sub>m</sub>(S)) ≤ ε</var></td></tr>
-          <tr><th scope="row">Two-sided gap</th><td><var>|Δ<sub>D,S</sub>(A<sub>m</sub>(S))| ≤ ε</var></td></tr>
-          <tr><th scope="row">Population excess loss</th><td><var>L<sub>D</sub>(A<sub>m</sub>(S)) − inf<sub>h∈H</sub> L<sub>D</sub>(h) ≤ ε</var></td></tr>
-        </tbody>
-      </table>
+      <h2 id="algorithm">Get an algorithmic rate from projected SGD</h2>
+      <p>In the <a href="problem.html#sco">SCO problem from Lecture 1</a>, how large must the sample be for averaged projected SGD to achieve population excess loss at most <var>ε</var> with probability at least <var>1−δ</var>? Write <var>A<sub>m</sub>(S)</var> for the algorithm's output. Its rate <var>N<sub>A</sub>(ε,δ)</var> is a sample size above which the error bound for that output is at most <var>ε</var>.</p>
 
-      <h3>Specify the learner in each problem</h3>
-      <ul>
-        <li><strong>Finite class.</strong> Use ERM with ties broken by the lexicographic order of the eight truth tables. A candidate for its excess population error is <var>N<sub>8</sub>(ε/2,δ)</var>, using the two-sided rate above.</li>
-        <li><strong>Linear classifiers.</strong> Use one pass of Perceptron. Start at <var>w<sub>0</sub> = 0</var>, predict <var>sgn(w<sub>i−1</sub> · x<sub>i</sub>)</var> with <var>sgn(0)=+1</var>, add <var>y<sub>i</sub>x<sub>i</sub></var> on a mistake, and return <var>w<sub>m</sub></var>. Under the <a href="problem.html#distributions">distributional margin assumption</a>, the statistical theorem in the notes uses a uniformly random pre-update iterate. Its probability is over the sample and that random choice. <a href="../clt/pdf/lecture_6.pdf">CLT Lecture 6</a></li>
-        <li><strong>SCO.</strong> Fix the step schedule for projected SGD. Start at <var>w<sub>1</sub> = Π<sub>W</sub>(0)</var> and update <var>w<sub>t+1</sub> = Π<sub>W</sub>(w<sub>t</sub> − η<sub>t</sub>g<sub>t</sub>)</var>, where <var>Π<sub>W</sub></var> projects onto <var>W</var> and <var>g<sub>t</sub></var> is a subgradient of <var>f(·,z<sub>t</sub>)</var> at <var>w<sub>t</sub></var> from one fresh example. Return the average of <var>w<sub>1</sub>,…,w<sub>T</sub></var> with <var>T=m</var>. The SCO notes call the excess-loss claim <em>learning with high probability</em>. <a href="../sco/pdf/lecture_9.pdf">SCO Lecture 9</a></li>
-      </ul>
+      <h3>Specify the learner A</h3>
+      <p>Take <var>W = Z = B(0,1)</var> and <var>f(w,z) = ‖w−z‖₂/2</var>. The radius is <var>R = 1</var> and the Lipschitz constant is <var>L = 1/2</var>. For a sample of size <var>m</var>, run <var>T = m</var> steps starting from <var>w<sub>1</sub> = 0</var>. Use a fresh example <var>z<sub>t</sub></var> at step <var>t</var> and the constant step size <var>η = R/(L√m) = 2/√m</var>.</p>
+      <div class="formula">
+        <var>w<sub>t+1</sub> = Π<sub>W</sub>(w<sub>t</sub> − ηg<sub>t</sub>)</var>,<br>
+        <var>A<sub>m</sub>(S) = w̄<sub>m</sub> = (1/m) ∑<sub>t=1</sub><sup>m</sup> w<sub>t</sub></var>.
+      </div>
+      <p>Here <var>Π<sub>W</sub></var> is Euclidean projection. Choose <var>g<sub>t</sub> = (w<sub>t</sub>−z<sub>t</sub>)/(2‖w<sub>t</sub>−z<sub>t</sub>‖₂)</var> when the two points differ and zero when they coincide. These choices determine the output for each sample.</p>
+
+      <h3>Read the bound for this learner</h3>
+      <p>Choose a population minimizer <var>w<sup>★</sup></var>. Theorem 9.2 gives the following bound with probability at least <var>1−δ</var>. <a href="../sco/pdf/lecture_9.pdf#page=3">SCO Lecture 9, Theorem 9.2</a></p>
+      <div class="formula">
+        <var>F(w̄<sub>m</sub>) − F(w<sup>★</sup>)</var>
+        ≤ <var>‖w<sup>★</sup>‖₂²/(2mη)</var> + <var>ηL²/2</var> + <var>4LR√(2 log(2/δ)/m)</var>.
+      </div>
+      <p>Substitute <var>‖w<sup>★</sup>‖₂ ≤ 1</var>, <var>η = 2/√m</var>, and <var>L = 1/2</var>. Each of the first two terms is at most <var>1/(4√m)</var>. The bound becomes</p>
+      <div class="formula">
+        <var>F(w̄<sub>m</sub>) − F(w<sup>★</sup>) ≤ C(δ)/√m</var>,<br>
+        <var>C(δ) = 1/2 + 2√(2 log(2/δ))</var>.
+      </div>
+
+      <h3>Solve for the sample size</h3>
+      <p>Require <var>C(δ)/√m ≤ ε</var>. Squaring and rounding up gives the rate for this particular learner.</p>
+      <div class="formula"><var>N<sub>SGD</sub>(ε,δ) = ⌈(C(δ)/ε)²⌉</var>.</div>
+      <div class="code-block">
+        <div class="code-caption"><span>The sample-size function for averaged projected SGD</span><button type="button" data-copy="sgd-rate-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definition of the SGD sample-size function"><code id="sgd-rate-code">import LearningTheory.Properties
+import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.Real.Sqrt
+
+noncomputable def sgdRate : LearningTheory.Rate :=
+  fun ε δ =>
+    let C : ℝ := 1 / 2 + 2 * Real.sqrt (2 * Real.log (2 / δ))
+    ⌈(C / ε) ^ 2⌉₊</code></pre>
+      </div>
+      <p>For every admissible <var>D</var> and every positive <var>m ≥ N<sub>SGD</sub>(ε,δ)</var>, the claim about this learner is</p>
+      <div class="formula">
+        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ F(A<sub>m</sub>(S))</var> <var>− min<sub>w∈W</sub> F(w) ≤ ε ] ≥ 1 − δ</var>.
+      </div>
+      <p>For example, <var>C(0.05) ≈ 5.9324</var>, so <var>N<sub>SGD</sub>(0.1,0.05) = 3,520</var>. With that many examples the population loss of the average is within <var>0.1</var> of the minimum with probability at least <var>0.95</var>.</p>
+      <p>The SCO notes call this <em>learning with high probability</em>. A generalization-gap claim for the same learner would bound <var>F(w̄<sub>m</sub>) − F̂<sub>m</sub>(w̄<sub>m</sub>)</var> or its absolute value for the two-sided version.</p>
       <details>
-        <summary>Lean statement for a fixed learner</summary>
+        <summary>How the learner and rate enter the Lean statement</summary>
+        <p>The guide's <code>namedLearningRate</code> takes the problem, a deterministic learner and a sample-size function. Its last line uses the library's population excess-loss condition for that output.</p>
         <div class="code-block">
-          <div class="code-caption"><span>Population excess loss for a named learner</span><button type="button" data-copy="algorithm-code" hidden>Copy Lean</button></div>
-          <pre tabindex="0" aria-label="Lean proposition for the named learner's population excess loss"><code id="algorithm-code">import LearningTheory.Properties
-
-open LearningTheory
+          <div class="code-caption"><span>Use the SGD rate with the learner defined above</span><button type="button" data-copy="algorithm-code" hidden>Copy Lean</button></div>
+          <pre tabindex="0" aria-label="Lean proposition for a given learner at the SGD rate"><code id="algorithm-code">open LearningTheory
 
 def namedLearningRate {H Z : Type} [MeasurableSpace Z]
     (P : Problem H Z) (A : Learner H Z) (N : Rate) : Prop :=
   ∀ ε δ : ℝ, 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
     ∀ m : ℕ, 0 &lt; m → N ε δ ≤ m →
-      (learnability P).holds A ε δ m</code></pre>
+      (learnability P).holds A ε δ m
+
+def atSGDRate {H Z : Type} [MeasurableSpace Z]
+    (P : Problem H Z) (A : Learner H Z) : Prop :=
+  namedLearningRate P A sgdRate</code></pre>
         </div>
-        <p>With the finite ERM supplied as <code>A</code>, use <code>fun ε δ =&gt; N8 (ε / 2) δ</code> for <code>N</code>.</p>
+        <p>Supply the distance-loss problem as <code>P</code> and the averaged update rule as <code>A</code>, taking its output at size zero to be zero. The statement quantifies over positive sizes. The step size can depend on <var>m</var> because the learner receives the size along with the sample. The Perceptron example also draws an independent index, so its probability statement includes that random choice.</p>
       </details>
     </section>
 
