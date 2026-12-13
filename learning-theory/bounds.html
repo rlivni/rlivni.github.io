@@ -22,7 +22,7 @@
   </header>
 
   <nav class="contents guide-contents" aria-label="In this lecture">
-    <a href="#rate">Rate</a>
+    <a href="#rate">Define the rate</a>
     <a href="#uniform">Uniform convergence</a>
     <a href="#margin">Margin rates</a>
     <a href="#sample-score">Sample-dependent scores</a>
@@ -30,15 +30,15 @@
   </nav>
 
   <main>
-    <p>We use the three problems from <a href="problem.html#examples">Lecture 1</a>. They are the eight binary hypotheses, linear classifiers in ℝ<sup><var>d</var></sup>, and stochastic convex optimization on the Euclidean unit ball. In each example here, <var>S∼D<sup>m</sup></var> is i.i.d. Each guarantee specifies an event and a lower bound on its probability.</p>
+    <p>We use the three problems from <a href="problem.html#examples">Lecture 1</a>. They are the eight binary hypotheses, linear classifiers in ℝ<sup><var>d</var></sup>, and stochastic convex optimization on the Euclidean unit ball. In each example here, <var>S∼D<sup>m</sup></var> is i.i.d. First specify a candidate rate, then define what it must guarantee.</p>
 
     <section aria-labelledby="rate">
-      <h2 id="rate">What a rate specifies</h2>
-      <p>Fix <var>D</var>, sample size <var>m</var>, accuracy <var>ε</var>, and failure probability <var>δ</var>. Write <var>s ∈ Z<sup>m</sup></var> for one possible training sample and <var>S∼Q<sub>D,m</sub></var> for the random sample. The guarantee specifies a set <var>E(D,m,ε,δ) ⊆ Z<sup>m</sup></var> containing exactly the samples that satisfy its condition.</p>
+      <h2 id="rate">Define a candidate rate</h2>
+      <p>A candidate sample-size rate <var>N(ε,δ)</var> gives a proposed threshold on the number of examples for each accuracy <var>ε &gt; 0</var> and failure probability <var>0 &lt; δ &lt; 1</var>. In Lean, <code>Rate</code> is the type <code>ℝ → ℝ → ℕ</code>. For an indexed family, write <var>N<sub>d</sub>(ε,δ)</var> when the threshold also depends on the dimension <var>d</var>.</p>
+      <p>To state what <var>N</var> guarantees, specify which samples satisfy the desired inequality. For fixed <var>D,m,ε,δ</var>, call this set <var>E(D,m,ε,δ) ⊆ Z<sup>m</sup></var>. Write <var>s</var> for a particular sample and <var>S∼Q<sub>D,m</sub></var> for the random sample.</p>
       <p>For every <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and positive <var>m ≥ N(ε,δ)</var>, require</p>
       <div class="formula"><var>ℙ<sub>S∼Q<sub>D,m</sub></sub>[S ∈ E(D,m,ε,δ)] ≥ 1 − δ</var>.</div>
       <p>The probability is over the draw of the entire sample. The Lean definitions use <code>failureProb</code> to bound the outer probability of <var>{s : s ∉ E(D,m,ε,δ)}</var> by <var>δ</var>. For measurable events this is equivalent to the displayed inequality.</p>
-      <p>In Lean, <code>Rate</code> is the type <code>ℝ → ℝ → ℕ</code>. For an indexed family, the rate can also take a parameter before <var>ε,δ</var>. For instance, use <var>N<sub>d</sub>(ε,δ)</var> for linear classifiers or SCO in dimension <var>d</var>.</p>
     </section>
 
     <section aria-labelledby="uniform">
@@ -57,7 +57,7 @@
       <p>In the two-sided definitions from the notes, the event requires <var>|err<sub>S</sub>(h)−err<sub>D</sub>(h)| &lt; ε</var> for all <var>h</var> in CLT and <var>|F̂<sub>m</sub>(w)−F(w)| ≤ ε</var> for all <var>w ∈ W</var> in SCO. The current Lean library calls its two-sided property <code>uniformConvergence</code>. <a href="../clt/pdf/lecture_2.pdf">CLT, Definition 2.3</a> · <a href="../sco/pdf/lecture_5.pdf">SCO, Definition 5.5</a></p>
 
       <div class="code-block">
-        <div class="code-caption"><span>A two-sided rate statement for the finite class</span><button type="button" data-copy="uc-code" hidden>Copy Lean</button></div>
+        <div class="code-caption"><span>What a candidate rate must satisfy for the finite class</span><button type="button" data-copy="uc-code" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Lean definition of the two-sided uniform-convergence rate statement"><code id="uc-code">-- Add this import at the top of FiniteProblem.lean:
 import LearningTheory.Properties
 
@@ -65,6 +65,7 @@ import LearningTheory.Properties
 def FiniteUniformRate (N : LearningTheory.Rate) : Prop :=
   (LearningTheory.uniformConvergence finiteClass).HasRate N</code></pre>
       </div>
+      <p><code>FiniteUniformRate N</code> is the proposition that the supplied function <code>N</code> gives a valid two-sided rate. <a href="proof.html#target">Lecture 3 defines a concrete rate for this class and states the corresponding theorem</a>.</p>
     </section>
 
     <section aria-labelledby="margin">
