@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lecture 2 · Define a generalization bound — Learning Theory in Lean</title>
-  <meta name="description" content="Define uniform, margin and sample-dependent generalization bounds in Lean. See how a zero score recovers uniform convergence and how to use a set-valued score or a training margin.">
+  <meta name="description" content="Define uniform and sample-dependent gap bounds in Lean. Distinguish algorithm generalization, approximate ERM and learning. Obtain a direct learning rate for SGD.">
   <link rel="canonical" href="https://rlivni.github.io/learning-theory/bounds.html">
   <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
   <link rel="stylesheet" href="guide.css">
@@ -27,7 +27,9 @@
     <a href="#margin">Perceptron</a>
     <a href="#rate-hierarchy">Margin rates</a>
     <a href="#sample-score">S-margin rates</a>
-    <a href="#algorithm">Projected SGD</a>
+    <a href="#algorithm">Algorithmic generalization</a>
+    <a href="#learning">Learning</a>
+    <a href="#sgd">Projected SGD</a>
   </nav>
 
   <main>
@@ -35,12 +37,13 @@
 
     <section aria-labelledby="rate">
       <h2 id="rate">Define one rate for eight hypotheses</h2>
-      <p>Fix the eight-hypothesis class. A <code>Rate</code> has type <code>ℝ → ℝ → ℕ</code>. Give it <var>ε</var> and <var>δ</var>, and it returns a proposed sample-size threshold. For a fixed finite class with <var>k ≥ 1</var> hypotheses, the standard one-sided formula is</p>
+      <p>Fix the eight-hypothesis class. A <code>Rate</code> has type <code>ℝ → ℝ → ℕ</code>. Give it <var>ε</var> and <var>δ</var>, and it returns a proposed sample-size threshold. The statement we attach to that threshold determines whether we are bounding a generalization gap, empirical suboptimality or population excess loss. For a fixed finite class with <var>k ≥ 1</var> hypotheses, the standard one-sided formula is</p>
       <div class="formula"><var>B<sub>k</sub>(ε,δ) = ⌈log(k/δ)/(2ε²)⌉</var>.</div>
       <p>Set <var>k = 8</var> to define the rate for our class. The imports and declarations below are in <code>FiniteProblem.lean</code>, alongside <code>finiteClass</code> from Lecture 1.</p>
       <div class="code-block">
         <div class="code-caption"><span>The formula and its specialization to eight hypotheses</span><button type="button" data-copy="upper-rate-code" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Lean definition of the one-sided finite-class rate"><code id="upper-rate-code">import LearningTheory.Models.BinaryClassification.Basic
+import LearningTheory.AlgorithmRates
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
@@ -94,7 +97,7 @@ end LearningTheory</code></pre>
       <p>Start at <var>w<sub>0</sub> = 0</var>. At step <var>i</var>, predict <var>sgn(w<sub>i−1</sub> · x<sub>i</sub>)</var>, with <var>sgn(0) = +1</var>. Add <var>y<sub>i</sub>x<sub>i</sub></var> to the weight on a mistake. The mistake bound is <var>1/γ²</var>. For the population-error guarantee, choose <var>T</var> uniformly from <var>{0,…,m−1}</var>, independently of the sample, and return the classifier with weight <var>w<sub>T</sub></var>. <a href="../clt/pdf/lecture_6.pdf#page=4">CLT Lecture 6, Theorems 6.1 and 6.2</a></p>
 
       <h3>Turn the error bound into a rate</h3>
-      <p>Theorem 6.2 bounds the population error of this output by <var>1/(δγ²m)</var> with probability at least <var>1−δ</var> over <var>(S,T)</var>. At margin <var>1/2</var>, we want <var>4/(δm) ≤ ε</var>. Solving for <var>m</var> gives an ordinary two-input rate.</p>
+      <p>Under the separation assumption the optimal error is zero. This makes the following a learning guarantee. Theorem 6.2 bounds the population error of this output by <var>1/(δγ²m)</var> with probability at least <var>1−δ</var> over <var>(S,T)</var>. At margin <var>1/2</var>, we want <var>4/(δm) ≤ ε</var>. Solving for <var>m</var> gives an ordinary two-input rate.</p>
       <div class="formula"><var>N<sub>1/2</sub>(ε,δ) = ⌈4/(εδ)⌉</var>.</div>
       <p>For general <var>γ</var>, replace <var>4</var> by the mistake bound <var>1/γ²</var>. The resulting family assigns one <code>Rate</code> to each margin assumption. The input radius and margin determine the mistake bound in every dimension.</p>
       <div class="formula"><var>N<sub>γ</sub>(ε,δ) = ⌈1/(δγ²ε)⌉</var>.</div>
@@ -337,18 +340,70 @@ noncomputable def trainingMargin (d : ℕ) :
     </section>
 
     <section aria-labelledby="algorithm">
-      <h2 id="algorithm">Get an algorithmic rate from projected SGD</h2>
-      <p>In the <a href="problem.html#sco">SCO problem from Lecture 1</a>, how large must the sample be for averaged projected SGD to achieve population excess loss at most <var>ε</var> with probability at least <var>1−δ</var>? Write <var>A<sub>m</sub>(S)</var> for the algorithm's output. Its rate <var>N<sub>A</sub>(ε,δ)</var> is a sample size above which the error bound for that output is at most <var>ε</var>.</p>
+      <h2 id="algorithm">Does the output of an algorithm generalize?</h2>
+      <p>Fix a learning algorithm <var>A</var>. Given <var>S</var> of size <var>m</var>, write <var>h<sub>S</sub> = A<sub>m</sub>(S)</var>. How many examples suffice for the training error of <em>this output</em> to be close to its true error?</p>
+      <p>We supply a rate <var>G(ε,δ)</var>. The statement <code>P.HasGeneralizationRate A G</code> says that for every admissible <var>D</var>, every <var>ε &gt; 0</var>, every <var>0 &lt; δ &lt; 1</var> and every positive <var>m ≥ G(ε,δ)</var>,</p>
+      <div class="formula">
+        <var>ℙ<sub>S∼D<sup>m</sup></sub>[</var> <var>L<sub>D</sub>(h<sub>S</sub>) − L<sub>S</sub>(h<sub>S</sub>) ≤ ε ]</var>
+        <var>≥ 1 − δ</var>.
+      </div>
+      <p>This is the default one-sided version. For closeness in both directions, <code>P.HasGeneralizationRate A G (twoSided := true)</code> puts an absolute value around the difference. In both cases the algorithm trains on the very sample used to evaluate <var>L<sub>S</sub></var>. Uniform convergence would require the bound for all hypotheses on that sample.</p>
+
+      <details>
+        <summary>How the proposed S-margin definition also expresses this bound</summary>
+        <p>Give each hypothesis a Boolean score that is true exactly when it equals <var>A<sub>m</sub>(S)</var>. Use a test that accepts a true score at the index <code>true</code> and accepts nothing at <code>false</code>. Give both indices the rate <var>G</var>. In the <a href="#s-event">simultaneous event</a> the only hypothesis that qualifies is the algorithm’s output.</p>
+      </details>
+
+      <h3 id="algorithm-eight">A generalization rate for the finite-class ERM</h3>
+      <p>Return to the eight hypotheses. Let <var>A</var> return a hypothesis of smallest empirical error, resolving ties by a fixed ordering. We can use the finite-class rates defined earlier because the uniform event includes whichever hypothesis <var>A</var> selects.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Two gap statements for the same algorithm</span><button type="button" data-copy="gap-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Algorithm generalization for a learner on the eight hypotheses"><code id="gap-code">open LearningTheory
+
+abbrev EightLearner := Learner (Fin 3 → Bool) (Fin 3 × Bool)
+
+def upperGap (A : EightLearner) : Prop :=
+  finiteClass.HasGeneralizationRate A N8Upper
+
+def absoluteGap (A : EightLearner) : Prop :=
+  finiteClass.HasGeneralizationRate A N8 (twoSided := true)</code></pre>
+      </div>
+      <p>At <var>ε = 0.1</var> and <var>δ = 0.05</var>, the thresholds are <strong>254</strong> examples for the upper gap and <strong>289</strong> for the absolute gap. These bounds apply to any learner returning one of the eight hypotheses. The ERM property will matter when we ask whether the learner competes with the best hypothesis.</p>
+
+      <h3 id="learning">Does the algorithm learn?</h3>
+      <p>Now change the comparison. How many examples suffice for the population loss of <var>h<sub>S</sub></var> to be within <var>ε</var> of the optimum? We call this a <em>learning rate</em>. The statement <code>P.HasLearningRate A N</code> requires, for every positive <var>m ≥ N(ε,δ)</var> and the same choices of <var>D, ε, δ</var>,</p>
+      <div class="formula">
+        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ L<sub>D</sub>(h<sub>S</sub>)</var>
+        <var>≤ inf<sub>h∈H</sub> L<sub>D</sub>(h) + ε ]</var> <var>≥ 1 − δ</var>.
+      </div>
+      <p>Lean compares the output to every fixed <var>h</var>, so a minimizer need not exist. To see the difference, consider the algorithm that always returns the first of the eight hypotheses. Its training error estimates its true error well. Its true error can still be one when another hypothesis has error zero.</p>
+      <table class="guide-table rate-table">
+        <thead><tr><th scope="col">Statement for the same learner</th><th scope="col">Quantity bounded by ε</th></tr></thead>
+        <tbody>
+          <tr><td><code>P.HasGeneralizationRate A G</code></td><td><var>L<sub>D</sub>(h<sub>S</sub>) − L<sub>S</sub>(h<sub>S</sub>)</var></td></tr>
+          <tr><td><code>P.HasApproxERMRate A M</code></td><td><var>L<sub>S</sub>(h<sub>S</sub>) − inf<sub>h</sub> L<sub>S</sub>(h)</var></td></tr>
+          <tr><td><code>P.HasLearningRate A N</code></td><td><var>L<sub>D</sub>(h<sub>S</sub>) − inf<sub>h</sub> L<sub>D</sub>(h)</var></td></tr>
+        </tbody>
+      </table>
+      <p>Each of <code>G</code>, <code>M</code> and <code>N</code> has type <code>Rate</code>. The name of the statement specifies which comparison it controls. The <a href="https://github.com/rlivni/learning_theory/blob/main/LearningTheory/AlgorithmRates.lean">algorithm rate definitions</a> take the learner as an argument. The library’s <code>(learnability P).HasRate N</code> instead asks whether <em>some</em> learner achieves that learning rate.</p>
+      <div class="note">
+        <p><strong>When can we combine the first two bounds?</strong> In expectation an <var>α</var>-approximate ERM with expected signed gap at most <var>β</var> learns to accuracy <var>α + β</var>. At high probability we also need to account for the empirical loss of a population comparator. <a href="proof.html#transfer">Lecture 3 explains the two results</a>.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="sgd">
+      <h2 id="sgd">SGD gives a direct learning rate</h2>
+      <p>In <a href="problem.html#sco">stochastic convex optimization</a>, suppose we want to bound <var>F(w̄<sub>m</sub>) − inf<sub>w∈W</sub> F(w)</var>. We can prove this bound directly. Theorem 9.2 of the SCO notes compares the averaged iterate to a fixed population minimizer using a fresh observation at each step. The argument does not require the output to approximately minimize the training loss.</p>
 
       <h3>Specify the learner A</h3>
       <p>Take <var>W = Z = B(0,1)</var> and <var>f(w,z) = ‖w−z‖₂/2</var>. The radius is <var>R = 1</var> and the Lipschitz constant is <var>L = 1/2</var>. For a sample of size <var>m</var>, run <var>T = m</var> steps starting from <var>w<sub>1</sub> = 0</var>. Use a fresh example <var>z<sub>t</sub></var> at step <var>t</var> and the constant step size <var>η = R/(L√m) = 2/√m</var>.</p>
       <div class="formula">
         <var>w<sub>t+1</sub> = Π<sub>W</sub>(w<sub>t</sub> − ηg<sub>t</sub>)</var>,<br>
-        <var>A<sub>m</sub>(S) = w̄<sub>m</sub> = (1/m) ∑<sub>t=1</sub><sup>m</sup> w<sub>t</sub></var>.
+        <var>A<sub>m</sub>(S) = w̄<sub>m</sub> =</var> <var>(1/m) ∑<sub>t=1</sub><sup>m</sup> w<sub>t</sub></var>.
       </div>
       <p>Here <var>Π<sub>W</sub></var> is Euclidean projection. Choose <var>g<sub>t</sub> = (w<sub>t</sub>−z<sub>t</sub>)/(2‖w<sub>t</sub>−z<sub>t</sub>‖₂)</var> when the two points differ and zero when they coincide. These choices determine the output for each sample.</p>
 
-      <h3>Read the bound for this learner</h3>
+      <h3>Read the population excess-loss bound</h3>
       <p>Choose a population minimizer <var>w<sup>★</sup></var>. Theorem 9.2 gives the following bound with probability at least <var>1−δ</var>. <a href="../sco/pdf/lecture_9.pdf#page=3">SCO Lecture 9, Theorem 9.2</a></p>
       <div class="formula">
         <var>F(w̄<sub>m</sub>) − F(w<sup>★</sup>)</var>
@@ -361,45 +416,37 @@ noncomputable def trainingMargin (d : ℕ) :
       </div>
 
       <h3>Solve for the sample size</h3>
-      <p>Require <var>C(δ)/√m ≤ ε</var>. Squaring and rounding up gives the rate for this particular learner.</p>
+      <p>Require <var>C(δ)/√m ≤ ε</var>. Squaring and rounding up gives the learning rate for this particular learner.</p>
       <div class="formula"><var>N<sub>SGD</sub>(ε,δ) = ⌈(C(δ)/ε)²⌉</var>.</div>
       <div class="code-block">
         <div class="code-caption"><span>The sample-size function for averaged projected SGD</span><button type="button" data-copy="sgd-rate-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the SGD sample-size function"><code id="sgd-rate-code">import LearningTheory.Properties
+        <pre tabindex="0" aria-label="Lean definition of the SGD sample-size function"><code id="sgd-rate-code">import LearningTheory.AlgorithmRates
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Real.Sqrt
 
-noncomputable def sgdRate : LearningTheory.Rate :=
+noncomputable def sgdLearningRate : LearningTheory.Rate :=
   fun ε δ =>
     let C : ℝ := 1 / 2 + 2 * Real.sqrt (2 * Real.log (2 / δ))
     ⌈(C / ε) ^ 2⌉₊</code></pre>
       </div>
-      <p>For every admissible <var>D</var> and every positive <var>m ≥ N<sub>SGD</sub>(ε,δ)</var>, the claim about this learner is</p>
+      <p>For every admissible <var>D</var> and every positive <var>m ≥ N<sub>SGD</sub>(ε,δ)</var>, the learning guarantee is</p>
       <div class="formula">
-        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ F(A<sub>m</sub>(S))</var> <var>− min<sub>w∈W</sub> F(w) ≤ ε ] ≥ 1 − δ</var>.
+        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ F(A<sub>m</sub>(S))</var> <var>− min<sub>w∈W</sub> F(w) ≤ ε ]</var> <var>≥ 1 − δ</var>.
       </div>
       <p>For example, <var>C(0.05) ≈ 5.9324</var>, so <var>N<sub>SGD</sub>(0.1,0.05) = 3,520</var>. With that many examples the population loss of the average is within <var>0.1</var> of the minimum with probability at least <var>0.95</var>.</p>
-      <p>The SCO notes call this <em>learning with high probability</em>. A generalization-gap claim for the same learner would bound <var>F(w̄<sub>m</sub>) − F̂<sub>m</sub>(w̄<sub>m</sub>)</var> or its absolute value for the two-sided version.</p>
-      <details>
-        <summary>How the learner and rate enter the Lean statement</summary>
-        <p>The guide's <code>namedLearningRate</code> takes the problem, a deterministic learner and a sample-size function. Its last line uses the library's population excess-loss condition for that output.</p>
-        <div class="code-block">
-          <div class="code-caption"><span>Use the SGD rate with the learner defined above</span><button type="button" data-copy="algorithm-code" hidden>Copy Lean</button></div>
-          <pre tabindex="0" aria-label="Lean proposition for a given learner at the SGD rate"><code id="algorithm-code">open LearningTheory
+      <div class="code-block">
+        <div class="code-caption"><span>State the learning guarantee for a specified learner</span><button type="button" data-copy="algorithm-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Population excess guarantee at the SGD learning rate"><code id="algorithm-code">open LearningTheory
 
-def namedLearningRate {H Z : Type} [MeasurableSpace Z]
-    (P : Problem H Z) (A : Learner H Z) (N : Rate) : Prop :=
-  ∀ ε δ : ℝ, 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
-    ∀ m : ℕ, 0 &lt; m → N ε δ ≤ m →
-      (learnability P).holds A ε δ m
-
-def atSGDRate {H Z : Type} [MeasurableSpace Z]
+def atSGDLearningRate {H Z : Type} [MeasurableSpace Z]
     (P : Problem H Z) (A : Learner H Z) : Prop :=
-  namedLearningRate P A sgdRate</code></pre>
-        </div>
-        <p>Supply the distance-loss problem as <code>P</code> and the averaged update rule as <code>A</code>, taking its output at size zero to be zero. The statement quantifies over positive sizes. The step size can depend on <var>m</var> because the learner receives the size along with the sample. The Perceptron example also draws an independent index, so its probability statement includes that random choice.</p>
-      </details>
+  P.HasLearningRate A sgdLearningRate</code></pre>
+      </div>
+      <p>Here <code>P</code> is the distance-loss problem and <code>A</code> is the averaged update rule above. The declaration states the desired population guarantee once those arguments are supplied. A <a href="proof.html#sgd-proof">direct proof</a> uses the loss at each fresh observation. A separate theorem would be needed to bound <var>|F(w̄<sub>m</sub>) − F̂<sub>m</sub>(w̄<sub>m</sub>)|</var>.</p>
+      <h3>Why keep a direct route to learning?</h3>
+      <p>In the full class of convex Lipschitz problems, there are high-dimensional examples where one-pass SGD with step size of order <var>1/√m</var> learns at the usual rate even though its empirical suboptimality and its expected training loss minus population loss stay bounded below by a positive constant. The gap is large in the direction <var>F̂<sub>m</sub> − F</var>. This rules out a vanishing dimension-independent <em>absolute</em> gap bound in general. A deviation in this direction is compatible with a small one-sided upper bound on <var>F − F̂<sub>m</sub></var>.</p>
+      <p class="small">This separation concerns the general SCO class. The distance loss above serves to calculate the learning rate. See Koren, Livni, Mansour and Sherman, <a href="https://proceedings.neurips.cc/paper_files/paper/2022/file/7bc4f74e35bcfe8cfe43b0a860786d6a-Paper-Conference.pdf#page=5">Benign Underfitting of Stochastic Gradient Descent, Theorem 1</a>.</p>
     </section>
 
     <div class="guide-next">
