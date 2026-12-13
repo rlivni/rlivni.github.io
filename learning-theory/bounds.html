@@ -30,19 +30,23 @@
   </nav>
 
   <main>
-    <p>Use the three problems from <a href="problem.html#examples">Lecture 1</a>: the eight binary hypotheses, linear classifiers in ℝ<sup><var>d</var></sup>, and stochastic convex optimization on the Euclidean unit ball. In each example here, <var>S∼D<sup>n</sup></var> is i.i.d. We will specify what has to hold on the good-sample event.</p>
+    <p>Use the three problems from <a href="problem.html#examples">Lecture 1</a>: the eight binary hypotheses, linear classifiers in ℝ<sup><var>d</var></sup>, and stochastic convex optimization on the Euclidean unit ball. In each example here, <var>S∼D<sup>n</sup></var> is i.i.d. Each guarantee specifies a set of training samples and a lower bound on the probability of drawing a sample in that set.</p>
 
     <section aria-labelledby="rate">
       <h2 id="rate">What a rate specifies</h2>
-      <p>For a learning problem with population family <var>𝒟</var> and sample law <var>Q<sub>D,n</sub></var>, first define the good-sample event <var>E(D,S,ε)</var>. A sample-size rate <var>N(ε,δ)</var> has the following meaning.</p>
-      <div class="formula">For every <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and positive <var>n ≥ N(ε,δ)</var>: <var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[E(D,S,ε)] ≥ 1 − δ</var>.</div>
+      <p>Fix <var>D</var>, sample size <var>n</var>, accuracy <var>ε</var>, and failure probability <var>δ</var>. Write <var>s ∈ Z<sup>n</sup></var> for one possible training sample and <var>S∼Q<sub>D,n</sub></var> for the random sample. The guarantee specifies a set <var>E(D,n,ε,δ) ⊆ Z<sup>n</sup></var> containing exactly the samples that satisfy its condition.</p>
+      <div class="formula">For every <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and positive <var>n ≥ N(ε,δ)</var>:<br>
+        <var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[S ∈ E(D,n,ε,δ)] ≥ 1 − δ</var>.
+      </div>
+      <p>The probability is over the draw of the entire sample. The Lean definitions use <code>failureProb</code> to bound the outer probability of <var>{s : s ∉ E(D,n,ε,δ)}</var> by <var>δ</var>. For measurable events this is equivalent to the displayed inequality.</p>
       <p>In Lean, <code>Rate</code> is the type <code>ℝ → ℝ → ℕ</code>. For an indexed family, the rate can also take a parameter before <var>ε,δ</var>. For instance, use <var>N<sub>d</sub>(ε,δ)</var> for linear classifiers or SCO in dimension <var>d</var>.</p>
     </section>
 
     <section aria-labelledby="uniform">
       <h2 id="uniform">1. Uniform convergence</h2>
-      <p>Write <var>Δ<sub>D,S</sub>(h) = R<sub>D</sub>(h) − R̂<sub>S</sub>(h)</var>. The upper-gap guarantee is one-sided by default. It requires the following event to have probability at least <var>1 − δ</var> whenever the rate applies.</p>
-      <div class="formula">On the good sample, <var>∀ h ∈ H, Δ<sub>D,S</sub>(h) ≤ ε</var>.</div>
+      <p>Write <var>Δ<sub>D,s</sub>(h) = R<sub>D</sub>(h) − R̂<sub>s</sub>(h)</var>. For the one-sided upper-gap guarantee, define the event by</p>
+      <div class="formula"><var>E<sub>UC</sub>(D,n,ε)</var> = { <var>s ∈ Z<sup>n</sup></var> : <var>∀ h ∈ H, Δ<sub>D,s</sub>(h) ≤ ε</var> }.</div>
+      <p>The rate requires <var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[S ∈ E<sub>UC</sub>(D,n,ε)] ≥ 1 − δ</var> for the parameters above.</p>
       <p>The hypothesis quantifier ranges over all eight classifiers in the finite problem, all linear classifiers in the second problem, and all feasible <var>w</var> in SCO. To define the two-sided version, use <var>|Δ<sub>D,S</sub>(h)| ≤ ε</var> inside the same event. The current Lean library calls its two-sided property <code>uniformConvergence</code>.</p>
 
       <div class="code-block">
@@ -61,16 +65,17 @@ def FiniteUniformRate (N : LearningTheory.Rate) : Prop :=
       <p>Supply a rule <var>ρ<sub>n</sub> : Z<sup>n</sup> × H → ℝ</var> and a rate <var>N(γ,ε,δ)</var>. The rule tells us the score of a hypothesis on a given sample. A fixed score is the case <var>ρ<sub>n</sub>(S,h) = ρ(h)</var>. The cutoff <var>γ</var> decides which hypotheses the rate covers.</p>
 
       <h3>The full statement</h3>
-      <p>For <strong>every</strong> <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and integer <var>n ≥ 1</var>, require</p>
+      <p>For fixed <var>D,n,ε,δ</var>, define the event by the following membership condition.</p>
       <div class="formula">
-        <var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[</var>
+        <var>s ∈ E<sub>margin</sub>(D,n,ε,δ)</var> if and only if
         <div class="formula-event">
           for every <var>γ &gt; 0</var> and every <var>h ∈ H</var>,<br>
-          if <var>n ≥ N(γ,ε,δ)</var> and <var>ρ<sub>n</sub>(S,h) &gt; γ</var>, then <var>Δ<sub>D,S</sub>(h) ≤ ε</var>
+          if <var>n ≥ N(γ,ε,δ)</var> and <var>ρ<sub>n</sub>(s,h) &gt; γ</var>, then <var>Δ<sub>D,s</sub>(h) ≤ ε</var>.
         </div>
-        <var>] ≥ 1 − δ</var>.
       </div>
-      <p>Fix <var>D, ε, δ, n</var> and draw <var>S</var>. The sample is good if every pair <var>(γ,h)</var> meeting both conditions satisfies the gap inequality. Since both quantifiers are inside the event, you can choose the hypothesis and the cutoff after observing that same training sample. For a two-sided margin rate, use <var>|Δ<sub>D,S</sub>(h)| ≤ ε</var> in the conclusion.</p>
+      <p>For <strong>every</strong> <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and integer <var>n ≥ 1</var>, require</p>
+      <div class="formula"><var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[S ∈ E<sub>margin</sub>(D,n,ε,δ)] ≥ 1 − δ</var>.</div>
+      <p>A sample lies outside <var>E<sub>margin</sub></var> precisely when some pair <var>(γ,h)</var> meets both conditions and has <var>Δ<sub>D,s</sub>(h) &gt; ε</var>. Membership requires the implication for all pairs simultaneously, so you can choose the hypothesis and cutoff after observing the training sample. For a two-sided margin rate, use <var>|Δ<sub>D,s</sub>(h)| ≤ ε</var> in the conclusion.</p>
 
       <h3>A fixed score for the finite class</h3>
       <p>Give the two constant classifiers score <var>1/4</var> and the other six score <var>1/12</var>. At <var>γ = 1/8</var> and <var>n ≥ N(1/8,ε,δ)</var>, the gap inequality must hold for both constant classifiers. At a cutoff below <var>1/12</var>, all eight qualify. The same rate statement describes both cutoffs.</p>
@@ -99,13 +104,18 @@ def scoreMarginRate {H Z : Type} [MeasurableSpace Z]
             populationRisk P D h ≤ empiricalRisk P s h + ε) ≤
         ENNReal.ofReal δ</code></pre>
       </div>
-      <p>The good-sample predicate starts at <code>fun s =&gt;</code>. The term <code>ρ n s h</code> computes the score on that very sample. For a fixed score <code>q : H → ℝ</code>, pass <code>fun _ _ h =&gt; q h</code> to the same definition.</p>
+      <p>The function beginning at <code>fun s =&gt;</code> is the membership predicate of <var>E<sub>margin</sub></var>. The term <code>ρ n s h</code> computes the score on that very sample. For a fixed score <code>q : H → ℝ</code>, pass <code>fun _ _ h =&gt; q h</code> to the same definition.</p>
 
       <h3>A separate formulation using empirical margin loss</h3>
       <p>For linear weights <var>w ∈ W</var>, the minimum is sensitive to a single training point. Another standard formulation uses the fraction of points whose signed margin is at most <var>γ</var>:</p>
       <div class="formula"><var>R̂<sub>γ,S</sub>(w) = (1/n) ∑<sub>i=1</sub><sup>n</sup> 𝟙{ y<sub>i</sub>⟨w,x<sub>i</sub>⟩ ≤ γ }</var>.</div>
-      <p>Here the good event, again of probability at least <var>1 − δ</var> for every admissible <var>D</var> and valid <var>ε,δ,n</var>, has the form</p>
-      <div class="formula">For every <var>γ &gt; 0</var> and <var>w ∈ W</var>, if <var>n ≥ N(γ,ε,δ)</var>, then <var>R<sub>D</sub>(h<sub>w</sub>) ≤ R̂<sub>γ,S</sub>(w) + ε</var>.</div>
+      <p>For every admissible <var>D</var> and valid <var>ε,δ,n</var>, the empirical margin-loss statement is</p>
+      <div class="formula">
+        <var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[</var>
+        <div class="formula-event">for every <var>γ &gt; 0</var> and <var>w ∈ W</var>,<br>
+          if <var>n ≥ N(γ,ε,δ)</var>, then <var>R<sub>D</sub>(h<sub>w</sub>) ≤ R̂<sub>γ,S</sub>(w) + ε</var></div>
+        <var>] ≥ 1 − δ</var>.
+      </div>
       <p>In this statement <var>γ</var> sets the empirical loss in the comparison. If the minimum signed margin exceeds <var>γ</var>, that empirical margin loss and the ordinary training error are both zero. The statement then gives the upper-gap conclusion for that pair.</p>
     </section>
 
