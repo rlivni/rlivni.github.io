@@ -23,7 +23,7 @@
 
   <main>
     <div class="guide-intro">
-      <p>Start with a learning problem you can describe on paper. Choose a guarantee, write its statement in Lean, and see what a checked proof would certify. No prior Lean experience is assumed.</p>
+      <p>Start with a learning problem you can describe on paper. Then specify a generalization bound for that problem and write its statement in Lean. No prior Lean experience is assumed.</p>
     </div>
 
     <section aria-labelledby="lectures">
@@ -40,22 +40,22 @@
         <li class="lecture-row">
           <span class="guide-number" aria-hidden="true">02</span>
           <div>
-            <h3><a href="bounds.html">State a generalization bound</a></h3>
-            <p>Compare a uniform-convergence rate, a fixed-score margin rate, and a rate for a named algorithm.</p>
+            <h3><a href="bounds.html">Define a generalization bound</a></h3>
+            <p>Define uniform convergence, a fixed-score margin rate, and a rate for a named algorithm.</p>
           </div>
-          <a class="lecture-link" href="bounds.html" aria-label="Start lecture 2: State a generalization bound">Start lecture →</a>
+          <a class="lecture-link" href="bounds.html" aria-label="Start lecture 2: Define a generalization bound">Start lecture →</a>
         </li>
       </ol>
     </section>
 
     <section aria-labelledby="worked-example">
       <h2 id="worked-example">Running example</h2>
-      <p>Both lectures use threshold classifiers on 16 ordered points. In Lecture 1 you can change the set of allowable data distributions and the sampling rule. In Lecture 2 you can use those choices to compute a sample-size guarantee and check which predictors it covers.</p>
+      <p>Both lectures use the same threshold classifiers on 16 ordered points. Lecture 1 uses separate written examples to explain distribution and sampling assumptions. Lecture 2 fixes the original i.i.d. problem and states three guarantees for it.</p>
     </section>
 
     <section aria-labelledby="lean-use">
       <h2 id="lean-use">Working with Lean</h2>
-      <p>You can follow the mathematics in the browser. The Lean commands assume access to a development checkout of the learning theory library. The guide marks proposed interfaces and proof targets as they appear.</p>
+      <p>You can follow the mathematics in the browser. The Lean commands assume access to a development checkout of the learning theory library. The guide distinguishes the library’s current interfaces from definitions introduced in the notes.</p>
     </section>
   </main>
 

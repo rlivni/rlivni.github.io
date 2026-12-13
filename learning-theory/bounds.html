@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lecture 2 · State a generalization bound — Learning Theory in Lean</title>
-  <meta name="description" content="State and compare uniform-convergence, fixed-score margin, and algorithm-specific rates, then inspect a Lean proof certificate.">
+  <title>Lecture 2 · Define a generalization bound — Learning Theory in Lean</title>
+  <meta name="description" content="Define uniform-convergence, fixed-score margin, and algorithm-specific generalization bounds in Lean.">
   <link rel="canonical" href="https://rlivni.github.io/learning-theory/bounds.html">
   <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
   <link rel="stylesheet" href="guide.css">
@@ -17,158 +17,98 @@
   </nav>
 
   <header class="guide-header">
-    <h1>State a generalization bound</h1>
+    <h1>Define a generalization bound</h1>
     <p class="guide-byline">Lecture 2 · Learning Theory in Lean</p>
   </header>
 
   <nav class="contents guide-contents" aria-label="In this lecture">
+    <a href="#rate">Rate</a>
     <a href="#uniform">Uniform convergence</a>
     <a href="#margin">Margin rates</a>
     <a href="#algorithm">Algorithmic rates</a>
-    <a href="#calculator">Calculate a rate</a>
-    <a href="#verify">Check the proof</a>
   </nav>
 
   <main>
-    <p>Keep the problem from <a href="problem.html">Lecture 1</a>. A rate takes accuracy <var>ε</var> and failure probability <var>δ</var> and returns a sufficient sample size. First decide what must hold on the good-sample event and which predictors it must cover.</p>
+    <p>Throughout this lecture, use the original problem from <a href="problem.html">Lecture 1</a>. There are 17 threshold classifiers, 0–1 loss, all population distributions on the labeled observations, and an i.i.d. sample <var>S∼D<sup>n</sup></var>. The three statements below differ in what they require of the sample.</p>
+
+    <section aria-labelledby="rate">
+      <h2 id="rate">What a rate specifies</h2>
+      <p>Start by defining an event <var>E(D,S,ε)</var>, such as “the upper gap is at most <var>ε</var> for every hypothesis.” A sample-size rate <var>N(ε,δ)</var> specifies when you ask for that event to have probability at least <var>1 − δ</var>.</p>
+      <div class="formula">For every <var>D</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and positive <var>n ≥ N(ε,δ)</var>: <var>ℙ<sub>S∼Dⁿ</sub>[E(D,S,ε)] ≥ 1 − δ</var>.</div>
+      <p>In Lean, <code>Rate</code> is the type <code>ℝ → ℝ → ℕ</code>. <code>HasRate N</code> combines the proposed function <code>N</code> with the quantifiers over accuracy, confidence, and sample size. The guarantee specifies the event.</p>
+    </section>
 
     <section aria-labelledby="uniform">
-      <h2 id="uniform">1. Control every hypothesis</h2>
-      <p>Write <var>Δ<sub>D,S</sub>(h) = R<sub>D</sub>(h) − R̂<sub>S</sub>(h)</var>. The one-sided uniform statement asks for a single event:</p>
-      <div class="formula">For every <var>D ∈ 𝒟</var>, &nbsp; ℙ<sub>S∼Q<sub>D,n</sub></sub>[ ∀ <var>h ∈ H</var>, &nbsp;<var>Δ<sub>D,S</sub>(h) ≤ ε</var> ] ≥ 1 − <var>δ</var>.</div>
-      <p>If you also need to bound the opposite direction, replace the gap by <var>|Δ<sub>D,S</sub>(h)|</var>. This gives the two-sided statement.</p>
+      <h2 id="uniform">1. Uniform convergence</h2>
+      <p>Write <var>Δ<sub>D,S</sub>(h) = R<sub>D</sub>(h) − R̂<sub>S</sub>(h)</var>. The one-sided upper-gap statement asks for a single event covering every hypothesis at once.</p>
+      <div class="formula"><var>ℙ<sub>S∼Dⁿ</sub>[ ∀ h ∈ H, Δ<sub>D,S</sub>(h) ≤ ε ] ≥ 1 − δ</var>.</div>
+      <p>For our example, <var>H</var> is all 17 thresholds. The two-sided version uses <var>|Δ<sub>D,S</sub>(h)| ≤ ε</var> on the same event. The current Lean library calls its two-sided property <code>uniformConvergence</code>.</p>
 
-      <h3>Derive the rate in the running example</h3>
-      <p>For a fixed threshold, Hoeffding bounds the upper tail by <var>e<sup>−2mε²</sup></var>, where <var>m</var> counts independent draws. A union bound uses <var>K = 17</var> for the unrestricted problem and <var>K = 9</var> when we assume support on at most eight points. For a fixed admissible population law, the restricted proof chooses one representative of each prediction pattern on its support before drawing the sample.</p>
-      <div class="formula"><var>m</var> ≥ ⌈ log(<var>K</var>/<var>δ</var>) / (2<var>ε</var>²) ⌉ for the upper gap, or ⌈ log(2<var>K</var>/<var>δ</var>) / (2<var>ε</var>²) ⌉ for the two-sided gap.</div>
-      <p>Use <var>n = m</var> for ordinary i.i.d. recording and <var>n = 2m</var> for duplicated pairs. The guarantee still covers a hypothesis selected using the whole sample.</p>
-
-      <h3>State the proposition in Lean</h3>
-      <p>The current <code>uniformConvergence</code> predicate is two-sided. The code below names the proposition for the unrestricted i.i.d. problem. It can go in the file from Lecture 1, with the imports placed at the top.</p>
       <div class="code-block">
-        <div class="code-caption"><span>Lean rate and proof target</span><button type="button" data-copy="uc-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean statement of the two-sided uniform-convergence rate"><code id="uc-code">import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Data.Real.Archimedean
-import LearningTheory.Theorems.UniformConvergenceERM
+        <div class="code-caption"><span>A rate statement for the fixed threshold problem</span><button type="button" data-copy="uc-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definition of the two-sided uniform-convergence rate statement"><code id="uc-code">-- Add this import at the top of GuideProblem.lean:
+import LearningTheory.Properties
 
--- Place the Lecture 1 imports at the top, then its definitions here.
-
-noncomputable def N17 : LearningTheory.Rate := fun ε δ =>
-  Nat.ceil (Real.log (34 / δ) / (2 * ε ^ 2))
-
-def UC17 : Prop :=
-  (LearningTheory.uniformConvergence thresholds).HasRate N17
-
-#check UC17</code></pre>
+-- After the definition of thresholds from Lecture 1:
+def ThresholdUniformRate (N : LearningTheory.Rate) : Prop :=
+  (LearningTheory.uniformConvergence thresholds).HasRate N</code></pre>
       </div>
-      <p><code>HasRate</code> quantifies over all valid <var>ε, δ</var> and sizes at least <code>N17 ε δ</code>. <code>UC17 : Prop</code> gives the statement a name. A Lean theorem of type <code>UC17</code> would supply the proof.</p>
     </section>
 
     <section aria-labelledby="margin">
-      <h2 id="margin">2. Control hypotheses above a margin cutoff</h2>
-      <p>Suppose you want a smaller rate for hypotheses with a high score. In the fixed-score version, choose a function <var>ρ : H → ℝ</var> before sampling. The theorem covers every <var>h</var> with <var>ρ(h) &gt; γ</var> whenever the sample is large enough for that cutoff, on one event that works for all positive <var>γ</var>.</p>
+      <h2 id="margin">2. A fixed-score margin rate</h2>
+      <p>Fix a score <var>ρ : H → ℝ</var> before sampling. The rate now takes a cutoff <var>γ</var> as an additional argument. For each <var>D, ε, δ, n</var>, the statement requires one event of probability at least <var>1 − δ</var> on which the following holds.</p>
       <div class="formula">
-        On one event of probability at least <var>1 − δ</var>, for all positive <var>γ</var> and all <var>h</var>:<br>
-        if <var>ρ(h) &gt; γ</var> and the size meets <var>N(γ,ε,δ)</var>, then <var>Δ<sub>D,S</sub>(h) ≤ ε</var>.
+        For every <var>γ &gt; 0</var> and every <var>h ∈ H</var>:<br>
+        if <var>ρ(h) &gt; γ</var> and <var>n ≥ N(γ,ε,δ)</var>, then <var>Δ<sub>D,S</sub>(h) ≤ ε</var>.
       </div>
+      <p>For the fixed example, set <var>ρ(h<sub>a</sub>) = 2<sup>−|a−8|</sup>/3</var>. At <var>γ = 1/8</var>, the eligible thresholds are 7, 8, and 9. The statement still covers every positive cutoff on one event. The two-sided version replaces the one-sided gap by its absolute value.</p>
 
-      <h3>Example of a fixed score</h3>
-      <p>Set <var>ρ(h<sub>a</sub>) = 2<sup>−|a−8|</sup>/3</var>. This score favors thresholds close to 8. Its values sum to at most one. Give each threshold a failure budget <var>δρ(h<sub>a</sub>)</var>. Hoeffding and a weighted union bound give one event for all thresholds. On that event, using the cutoff <var>γ</var> permits the following rate for the one-sided gap:</p>
-      <div class="formula"><var>m</var> ≥ ⌈ log(1/(<var>δγ</var>)) / (2<var>ε</var>²) ⌉.</div>
-      <p>For example, <var>γ = 1/8</var> selects thresholds 7, 8, and 9. You can apply the theorem after training by checking the learned threshold’s score. The event also permits choosing a cutoff after seeing the fitted threshold. For the two-sided version, use 2 in the numerator inside the logarithm.</p>
-      <p class="note"><strong>Interface status.</strong> The dedicated fixed-score predicate is part of the design. Its definition must put both “for all cutoffs” and “for all eligible hypotheses” inside the same good-sample event. An empirical score that itself depends on <var>S</var> requires a theorem that accounts for that dependence.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>A local definition using the library’s i.i.d. probability</span><button type="button" data-copy="margin-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definition of a fixed-score rate"><code id="margin-code">open LearningTheory MeasureTheory
+
+def fixedScoreRate {H Z : Type} [MeasurableSpace Z]
+    (P : Problem H Z) (ρ : H → ℝ) (N : ℝ → Rate) : Prop :=
+  ∀ ε δ : ℝ, 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
+    ∀ n : ℕ, 0 &lt; n → ∀ D, Admissible P D →
+      failureProb D (fun s : Sample Z n =>
+        ∀ γ : ℝ, 0 &lt; γ → N γ ε δ ≤ n →
+          ∀ h : H, γ &lt; ρ h →
+            populationRisk P D h ≤ empiricalRisk P s h + ε) ≤
+        ENNReal.ofReal δ</code></pre>
+      </div>
+      <p>In this definition the quantifiers over cutoffs and hypotheses are inside <code>fun s =&gt; …</code>, the predicate for a good sample.</p>
     </section>
 
     <section aria-labelledby="algorithm">
-      <h2 id="algorithm">3. Certify the output of a named learner</h2>
-      <p>Define <var>A(S)</var> to be the threshold with the smallest index among the empirical risk minimizers. For this learner, ask for a population excess-risk bound:</p>
-      <div class="formula">For every <var>D ∈ 𝒟</var>, &nbsp; ℙ<sub>S∼Q<sub>D,n</sub></sub>[ <var>R<sub>D</sub>(A(S)) − min<sub>h∈H</sub> R<sub>D</sub>(h) ≤ ε</var> ] ≥ 1 − <var>δ</var>.</div>
-      <p>On a sample with two-sided uniform error at most <var>ε/2</var>, empirical optimality yields excess risk at most <var>ε</var>. The corresponding sample bound uses the two-sided UC rate at <var>ε/2</var>. This argument actually covers every exact ERM. The named-learner statement is also useful for algorithms such as projected SGD, whose proof can use the update rule and how it accesses observations.</p>
+      <h2 id="algorithm">3. A rate for a named algorithm</h2>
+      <p>Fix the learner <var>A</var>. In our example, <var>A(S)</var> is the threshold with the smallest index among the empirical risk minimizers. For an algorithm-specific gap bound, the event is <var>Δ<sub>D,S</sub>(A(S)) ≤ ε</var>. For an algorithm-specific learning rate, the event bounds population excess risk.</p>
+      <div class="formula"><var>ℙ<sub>S∼Dⁿ</sub>[ R<sub>D</sub>(A(S)) − min<sub>h∈H</sub> R<sub>D</sub>(h) ≤ ε ] ≥ 1 − δ</var>.</div>
+      <p>Here the learner is a parameter of the statement. In Lean, <code>(learnability P).holds A ε δ n</code> expresses the excess-risk guarantee for that learner at <code>n</code>. The rate requires it at every sufficiently large sample size.</p>
 
       <div class="code-block">
-        <div class="code-caption"><span>Lean claim at a fixed budget</span><button type="button" data-copy="algorithm-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of a certificate for a named learner"><code id="algorithm-code">open LearningTheory
+        <div class="code-caption"><span>Lean definition of a rate for a named learner</span><button type="button" data-copy="algorithm-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definition of an excess-risk rate for a named learner"><code id="algorithm-code">open LearningTheory
 
-def namedLearnsAt {H Z : Type} [MeasurableSpace Z]
-    (P : Problem H Z) (A : Learner H Z)
-    (ε δ : ℝ) (n : ℕ) : Prop :=
-  (learnability P).holds A ε δ n
-
-#check allERM_hasRate_of_uniform</code></pre>
-      </div>
-      <p><code>A</code> is an explicit input to the proposition. To state a rate, require this claim at every positive size <code>n ≥ N ε δ</code> for valid <var>ε, δ</var>. A theorem of this form certifies the learner you supplied. The existing ERM transfer checks the change in accuracy from <var>ε/2</var> to <var>ε</var> once the two-sided UC theorem is available.</p>
-    </section>
-
-    <section aria-labelledby="calculator">
-      <h2 id="calculator">Calculate the sufficient sample size</h2>
-      <p>Choose the experiment and the error target. The gap rows use the chosen side. The ERM row always uses two-sided uniform convergence at half the requested excess risk.</p>
-      <div class="guide-tool">
-        <form data-rate-calculator hidden>
-          <div class="form-grid">
-            <label>Population laws
-              <select name="laws">
-                <option value="all">All distributions</option>
-                <option value="few">Input support of at most eight points</option>
-              </select>
-            </label>
-            <label>Sample law
-              <select name="sampling">
-                <option value="iid">Independent draws</option>
-                <option value="paired">Duplicated pairs</option>
-              </select>
-            </label>
-            <label>Gap direction
-              <select name="side">
-                <option value="upper">One-sided upper gap</option>
-                <option value="two">Two-sided absolute gap</option>
-              </select>
-            </label>
-            <label>Accuracy ε
-              <input name="epsilon" type="number" step="any" inputmode="decimal" value="0.1" required>
-            </label>
-            <label>Failure probability δ
-              <input name="delta" type="number" step="any" inputmode="decimal" value="0.05" required>
-            </label>
-            <label>Fixed-score cutoff γ
-              <input name="gamma" type="number" step="any" inputmode="decimal" value="0.125" required>
-            </label>
-          </div>
-        </form>
-        <p id="error-message" role="status" hidden></p>
-        <div id="rate-results" aria-live="polite">
-          <table class="guide-table">
-            <thead>
-              <tr><th scope="col">Guarantee</th><th scope="col" class="number-cell">Draws <var>m</var></th><th scope="col" class="number-cell">Entries <var>n</var></th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Uniform gap</th><td class="number-cell" id="uc-draws">292</td><td class="number-cell" id="uc-entries">292</td></tr>
-              <tr><th scope="row">Fixed-score gap</th><td class="number-cell" id="margin-draws">254</td><td class="number-cell" id="margin-entries">254</td></tr>
-              <tr><th scope="row">ERM excess risk</th><td class="number-cell" id="erm-draws">1,305</td><td class="number-cell" id="erm-entries">1,305</td></tr>
-            </tbody>
-          </table>
-          <p class="small" id="rate-summary">The UC proof counts 17 prediction patterns. The margin cutoff covers thresholds 7, 8, and 9. Each row makes its own confidence claim.</p>
-        </div>
+def namedLearningRate {H Z : Type} [MeasurableSpace Z]
+    (P : Problem H Z) (A : Learner H Z) (N : Rate) : Prop :=
+  ∀ ε δ : ℝ, 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
+    ∀ n : ℕ, 0 &lt; n → N ε δ ≤ n →
+      (learnability P).holds A ε δ n</code></pre>
       </div>
     </section>
 
-    <section aria-labelledby="verify">
-      <h2 id="verify">Check what the proof certifies</h2>
-      <ol class="guide-steps">
-        <li><strong>Read the proposition.</strong> Check the loss, population family, sampling rule, and target. Look for where the quantifiers over hypotheses, cutoffs, or algorithms appear.</li>
-        <li><strong>Ask for a proof with that type.</strong> For instance, ask for <code>thresholds_uc : UC17</code>. This is the finite-class proof target from this lecture.</li>
-        <li><strong>Ask Lean to check the file.</strong> With the theorem present in your development checkout, put the following checks after its declaration.</li>
-      </ol>
-      <div class="code-block">
-        <div class="code-caption"><span>Lean proof checks</span><button type="button" data-copy="verify-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean checks for the finite-class theorem"><code id="verify-code">#check (thresholds_uc : UC17)
-#print axioms thresholds_uc</code></pre>
-      </div>
-      <p>Run <code>lake env lean GuideProblem.lean</code> from the project directory. A successful type check shows <code>thresholds_uc : UC17</code>. Inspect the axiom report for <code>sorryAx</code>, which indicates a missing proof. Check the original proposition again before drawing a conclusion about the problem you intended to study.</p>
-
-      <details>
-        <summary>Check your understanding</summary>
-        <p>Suppose a theorem fixes one ERM selector and bounds its excess risk at every sufficiently large sample size. Its conclusion certifies that learner. To claim the same rate for every ERM, the good-sample event must quantify over every empirical minimizer.</p>
-      </details>
+    <section aria-labelledby="compare">
+      <h2 id="compare">Read the quantifiers</h2>
+      <table class="guide-table">
+        <thead><tr><th scope="col">Statement</th><th scope="col">What must hold on the good sample</th><th scope="col">Arguments of the rate</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Uniform convergence</th><td>A gap bound for all 17 thresholds</td><td><var>ε, δ</var></td></tr>
+          <tr><th scope="row">Fixed-score margin</th><td>A gap bound for every eligible threshold and cutoff</td><td><var>γ, ε, δ</var></td></tr>
+          <tr><th scope="row">Named learner</th><td>A gap or excess-risk bound for the one output <var>A(S)</var></td><td><var>ε, δ</var>, with <var>A</var> fixed</td></tr>
+        </tbody>
+      </table>
     </section>
 
     <div class="guide-next">

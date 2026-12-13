@@ -25,7 +25,6 @@
     <a href="#setup">General setup</a>
     <a href="#distributions">Admissible laws</a>
     <a href="#sampling">Sampling laws</a>
-    <a href="#builder">Try it</a>
   </nav>
 
   <main>
@@ -82,7 +81,7 @@ def sparseThresholds : Problem (Fin 17) (Fin 16 × Bool) :=
 
     <section aria-labelledby="sampling">
       <h2 id="sampling">Specify the sampling law</h2>
-      <p>Keep whichever population family you chose. Now change the distribution <var>Q<sub>D,n</sub></var> of the whole sample. Compare two ways of recording observations from the same <var>D</var>.</p>
+      <p>Keep whichever population family you chose. The distribution <var>Q<sub>D,n</sub></var> specifies how the whole sample is recorded. Here are two sampling laws for the same <var>D</var>.</p>
 
       <table class="guide-table">
         <thead><tr><th scope="col">Protocol</th><th scope="col">Recorded sample</th><th scope="col">Independent draws</th></tr></thead>
@@ -96,38 +95,11 @@ def sparseThresholds : Problem (Fin 17) (Fin 16 × Bool) :=
       <p class="note"><strong>Interface status.</strong> The library currently uses the i.i.d. product law. Custom sample laws are part of the design. This duplicated protocol can already be analyzed on paper by reducing its average to the independent sample.</p>
     </section>
 
-    <section aria-labelledby="builder">
-      <h2 id="builder">Build the experiment</h2>
-      <div class="guide-tool">
-        <form data-experiment hidden>
-          <fieldset>
-            <legend>Admissible distributions <var>𝒟</var></legend>
-            <label class="choice"><input type="radio" name="laws" value="all" checked>All laws on <var>Z</var></label>
-            <label class="choice"><input type="radio" name="laws" value="few">Input support has at most eight points</label>
-          </fieldset>
-          <fieldset>
-            <legend>Sample law <var>Q<sub>D,n</sub></var></legend>
-            <label class="choice"><input type="radio" name="sampling" value="iid" checked>Record each independent draw once</label>
-            <label class="choice"><input type="radio" name="sampling" value="paired">Record each independent draw twice</label>
-          </fieldset>
-        </form>
-        <dl class="result-list" aria-live="polite">
-          <div><dt>Population assumption</dt><dd id="experiment-laws">Every distribution on the 16 inputs and binary labels is allowed.</dd></div>
-          <div><dt>Sample size</dt><dd id="experiment-size">n = m: every recorded entry is an independent draw.</dd></div>
-          <div><dt>Uniform proof</dt><dd id="experiment-proof">A union bound has 17 threshold predictions to cover.</dd></div>
-        </dl>
-        <a class="guide-button" id="carry-experiment" href="bounds.html#calculator">Use these choices in Lecture 2 →</a>
-      </div>
-
-      <details>
-        <summary>Check your understanding</summary>
-        <p>You have 200 entries recorded as 100 duplicated pairs. For a fixed hypothesis, the sample mean is an average of 100 independent losses. Restricting the population support to eight points reduces how many different threshold predictions a uniform proof must cover. It leaves the number of independent draws at 100.</p>
-      </details>
-    </section>
+    <p class="note"><strong>For Lecture 2.</strong> We return to the original threshold problem with all population laws and i.i.d. sampling. That is the fixed example for all three guarantees.</p>
 
     <div class="guide-next">
       <a href="./">← Guide home</a>
-      <a href="bounds.html">Lecture 2 · State a generalization bound →</a>
+      <a href="bounds.html">Lecture 2 · Define a generalization bound →</a>
     </div>
   </main>
 
