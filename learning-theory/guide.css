@@ -194,6 +194,7 @@ button:active { border-style: inset; }
 .guide .copy-status:empty { display: none; }
 .guide .code-caption button { white-space: nowrap; font-size: .9rem; }
 .guide pre code { font: inherit; }
+.guide pre code[data-output] { white-space: pre-wrap; overflow-wrap: anywhere; }
 .guide main li + li { margin-top: .3rem; }
 .guide .lecture-list li + li { margin: 0; }
 @media (max-width: 42rem) {
