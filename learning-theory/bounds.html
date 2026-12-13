@@ -30,11 +30,11 @@
   </nav>
 
   <main>
-    <p>We use the i.i.d. versions of the three problems from <a href="problem.html#examples">Lecture 1</a>. We start by giving one sample-size function for the eight hypotheses. Then we give a family of functions indexed by a margin cutoff. Finally we see what changes when the guarantee concerns a particular learner's output.</p>
+    <p>We use the i.i.d. versions of the three problems from <a href="problem.html#examples">Lecture 1</a>. Throughout this lecture, Lean's <code>Rate</code> means a function that takes accuracy <var>ε</var> and failure probability <var>δ</var> and returns a sample size. When we introduce a cutoff, we will use it to choose which of these functions to apply.</p>
 
     <section aria-labelledby="rate">
       <h2 id="rate">Start with one sample-size function</h2>
-      <p>Fix a learning problem and choose the kind of guarantee you want. In the simplest case, the only inputs needed to propose a sample size are the accuracy <var>ε</var> and failure probability <var>δ</var>. Write <var>N(ε,δ)</var> for the proposed threshold. Lean's <code>Rate</code> is the type of this basic function, <code>ℝ → ℝ → ℕ</code>.</p>
+      <p>Fix the learning problem and the kind of guarantee. Write <var>N(ε,δ)</var> for the proposed threshold. The type <code>Rate</code> is <code>ℝ → ℝ → ℕ</code>. Once you define <code>N : Rate</code>, applying <code>N</code> to <code>ε</code> and <code>δ</code> gives a number.</p>
 
       <h3 id="finite-rate">Define <var>N<sub>8</sub></var> for the eight hypotheses</h3>
       <p>For the <a href="problem.html#finite-class">finite class from Lecture 1</a>, take the classical two-sided finite-class formula with <var>|H| = 8</var>. This gives a candidate rate for all <var>ε &gt; 0</var> and <var>0 &lt; δ &lt; 1</var>.</p>
@@ -84,42 +84,47 @@ def FiniteUniformRateAtN8 : Prop :=
       </div>
       <p><code>FiniteUniformRate N8</code> states that the declared function gives a valid two-sided rate. At <var>(ε,δ) = (0.1,0.05)</var>, for each admissible <var>D</var> and each <var>m ≥ 289</var>, it claims that the probability of all eight gaps being at most <var>0.1</var> in absolute value is at least <var>0.95</var>. The proposition covers every valid <var>(ε,δ)</var>, with its own threshold <var>N<sub>8</sub>(ε,δ)</var>. <a href="proof.html#target">Lecture 3 constructs the proof</a>.</p>
 
-      <h3>Index the rates when the problem varies</h3>
-      <p>For linear classifiers in a fixed dimension <var>d</var>, you can supply one basic rate <var>N<sub>d</sub>(ε,δ)</var>. To study the whole family of problems, define a function of type <code>ℕ → Rate</code> that selects a rate for each <var>d</var>. You fix <var>d</var> when you define the problem, then draw from its sample space. We use the same idea of indexing a rate in the next section, where the index will be a cutoff within a single problem.</p>
     </section>
 
     <section aria-labelledby="margin">
-      <h2 id="margin">2. Add a cutoff to get a margin rate</h2>
-      <p>Suppose you want the gap bound for hypotheses whose score exceeds a cutoff <var>γ</var>. Start with a fixed score <var>ρ(h)</var>. If you choose one cutoff in advance, the event requires the gap inequality for every <var>h</var> with <var>ρ(h) &gt; γ</var>. You can use a basic rate for that one cutoff.</p>
-      <p>To study more than one cutoff, give a basic rate <var>N<sub>γ</sub></var> for each <var>γ &gt; 0</var>. This family is what we call a <em>margin rate</em>. It has Lean type <code>ℝ → Rate</code>. The expression <code>N γ</code> selects a basic rate, and <code>N γ ε δ</code> gives its sample-size threshold. In formulas we write this as <var>N(γ,ε,δ)</var>.</p>
+      <h2 id="margin">2. Construct a rate for each margin cutoff</h2>
 
-      <h3>Define a candidate for the fixed score</h3>
-      <p>Use the same eight hypotheses. Assign score <var>1/4</var> to the two constant classifiers and <var>1/12</var> to the other six. A larger cutoff can leave fewer hypotheses to control, so we can propose different thresholds for the different cutoff ranges.</p>
+      <h3>First fix one cutoff</h3>
+      <p>Use the same eight hypotheses. Assign a fixed score <var>ρ(h)</var> of <var>1/4</var> to the two constant classifiers and <var>1/12</var> to the other six. Set the cutoff to <var>1/8</var>. The subclass <var>H<sub>1/8</sub> = {h ∈ H : ρ(h) &gt; 1/8}</var> consists of the two constant classifiers. It is fixed before sampling. The desired bound for this cutoff is ordinary one-sided uniform convergence on that subclass, with the original loss and sample law.</p>
+      <p>For a fixed class of <var>k ≥ 1</var> hypotheses, use the standard one-sided finite-class formula <var>B<sub>k</sub>(ε,δ) = ⌈log(k/δ)/(2ε²)⌉</var>. At our fixed cutoff, put <var>k = 2</var>. The result <var>N<sub>1/8</sub>(ε,δ) = B<sub>2</sub>(ε,δ)</var> is a <code>Rate</code>, with just the two inputs <var>ε</var> and <var>δ</var>.</p>
+
+      <h3>Repeat the construction for every cutoff</h3>
+      <p>For a general cutoff <var>γ &gt; 0</var>, form the subclass <var>H<sub>γ</sub> = {h ∈ H : ρ(h) &gt; γ}</var>. Count its members and use the same formula. An empty subclass imposes no gap inequalities, so its threshold is zero.</p>
       <table class="guide-table">
-        <thead><tr><th scope="col">Cutoff</th><th scope="col">Hypotheses with <var>ρ(h) &gt; γ</var></th><th scope="col">Candidate threshold at <var>(ε,δ)</var></th></tr></thead>
+        <thead><tr><th scope="col">Cutoff</th><th scope="col">Subclass <var>H<sub>γ</sub></var></th><th scope="col">Rate evaluated at <var>(ε,δ)</var></th></tr></thead>
         <tbody>
-          <tr><th scope="row"><var>0 &lt; γ &lt; 1/12</var></th><td>All eight</td><td><var>N<sub>8</sub>(ε,δ)</var></td></tr>
-          <tr><th scope="row"><var>1/12 ≤ γ &lt; 1/4</var></th><td>The two constants</td><td><var>⌈log(4/δ)/(2ε²)⌉</var></td></tr>
+          <tr><th scope="row"><var>0 &lt; γ &lt; 1/12</var></th><td>All eight</td><td><var>B<sub>8</sub>(ε,δ)</var></td></tr>
+          <tr><th scope="row"><var>1/12 ≤ γ &lt; 1/4</var></th><td>The two constants</td><td><var>B<sub>2</sub>(ε,δ)</var></td></tr>
           <tr><th scope="row"><var>γ ≥ 1/4</var></th><td>None</td><td><var>0</var></td></tr>
         </tbody>
       </table>
+      <p>Put the cases into a function <code>N8Margin : ℝ → Rate</code>. Its input is a cutoff, and its output is a whole rate function. We call this family a margin rate. The formula <var>B<sub>8</sub></var> gives the one-sided gap threshold. The earlier formula <var>N<sub>8</sub></var> covers both tails and uses <var>log(16/δ)</var>.</p>
       <div class="code-block">
-        <div class="code-caption"><span>A family of thresholds in FiniteProblem.lean</span><button type="button" data-copy="margin-rate-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the cutoff-indexed sample-size function"><code id="margin-rate-code">noncomputable def N8Margin (γ : ℝ) : LearningTheory.Rate :=
-  fun ε δ =>
-    if γ &lt; 1 / 12 then N8 ε δ
-    else if γ &lt; 1 / 4 then ⌈Real.log (4 / δ) / (2 * ε ^ 2)⌉₊
-    else 0</code></pre>
+        <div class="code-caption"><span>Choose an ordinary rate from the cutoff</span><button type="button" data-copy="margin-rate-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definitions of the one-sided finite rate and the function selecting it"><code id="margin-rate-code">noncomputable def finiteUpperRate (k : ℕ) : LearningTheory.Rate :=
+  fun ε δ => ⌈Real.log ((k : ℝ) / δ) / (2 * ε ^ 2)⌉₊
+
+noncomputable def N8Margin : ℝ → LearningTheory.Rate :=
+  fun γ =>
+    if γ &lt; 1 / 12 then finiteUpperRate 8
+    else if γ &lt; 1 / 4 then finiteUpperRate 2
+    else fun _ _ => 0</code></pre>
       </div>
-      <p>At <var>(ε,δ) = (0.1,0.05)</var>, the thresholds at <var>γ = 1/20</var> and <var>γ = 1/8</var> are <var>289</var> and <var>220</var>, respectively. With <var>m = 250</var> the claim would control the two constants at <var>γ = 1/8</var>. At <var>γ = 1/20</var> the sample is still below the proposed threshold.</p>
+      <p>First <code>N8Margin (1 / 8)</code> selects <code>finiteUpperRate 2</code>, an ordinary <code>Rate</code>. Then <code>(N8Margin (1 / 8)) 0.1 0.05</code> gives the number <var>185</var>. Choosing <var>γ = 1/20</var> selects <code>finiteUpperRate 8</code> and gives <var>254</var> at the same accuracy and confidence.</p>
 
       <h3>State one guarantee for all cutoffs</h3>
-      <p>To allow the cutoff to be chosen after observing <var>S</var>, require one event that covers every cutoff and every eligible hypothesis. Check <var>m ≥ N(γ,ε,δ)</var> separately for each <var>γ</var> inside that event. We write <var>ρ<sub>m</sub>(s,h)</var> for the score, with <var>ρ<sub>m</sub>(s,h) = ρ(h)</var> in the fixed-score case.</p>
+      <p>To allow the cutoff to be chosen after observing <var>S</var>, require one event that covers every cutoff and every eligible hypothesis. Use the rate <var>N<sub>γ</sub></var> selected at <var>γ</var> to decide whether <var>m</var> is large enough for that cutoff, inside the event. At <var>m = 250</var>, only the two constants have to satisfy the gap inequality. At <var>m ≥ 254</var>, all eight do. For each fixed <var>m</var>, this joint condition is uniform convergence on the largest subclass whose threshold is met, because the subclasses are nested.</p>
+      <p>For the general statement, write <var>ρ<sub>m</sub>(s,h)</var> for the score. For a fixed score this means <var>ρ<sub>m</sub>(s,h) = ρ(h)</var>.</p>
       <div class="formula">
         <var>s ∈ E<sub>margin</sub>(D,m,ε,δ)</var> if and only if
         <div class="formula-event">
           for every <var>γ &gt; 0</var> and every <var>h ∈ H</var>,<br>
-          if <var>m ≥ N(γ,ε,δ)</var> and <var>ρ<sub>m</sub>(s,h) &gt; γ</var>, then <var>Δ<sub>D,s</sub>(h) ≤ ε</var>.
+          if <var>m ≥ N<sub>γ</sub>(ε,δ)</var> and <var>ρ<sub>m</sub>(s,h) &gt; γ</var>, then <var>Δ<sub>D,s</sub>(h) ≤ ε</var>.
         </div>
       </div>
       <p>For <strong>every</strong> <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and integer <var>m ≥ 1</var>, require</p>
@@ -127,7 +132,8 @@ def FiniteUniformRateAtN8 : Prop :=
       <p>A sample is outside this event exactly when some pair <var>(γ,h)</var> meets the sample-size and score conditions and violates the gap inequality. A pointwise statement gives a probability bound for each cutoff's event individually. The statement here gives the bound for their intersection. For the two-sided version, use <var>|Δ<sub>D,s</sub>(h)| ≤ ε</var> in the conclusion.</p>
 
       <h3 id="sample-score">Scores that depend on the training sample</h3>
-      <p>We can now allow the score to depend on <var>s</var>. Fix the score rule <var>ρ<sub>m</sub></var> and rate family <var>N</var> in advance. When evaluating the event on a particular sample, use that sample to compute the scores and determine which hypotheses qualify. The rate still takes <var>γ,ε,δ</var> as inputs.</p>
+      <p>We can now allow the score to depend on <var>s</var>. Fix the score rule <var>ρ<sub>m</sub></var> and the family <var>γ ↦ N<sub>γ</sub></var> in advance. On a given sample the score determines the qualifying subclass. The finite-class formula above is for a subclass fixed before sampling. A rate that benefits from counting hypotheses on the observed sample needs a guarantee that accounts for how that subclass was selected.</p>
+      <p>If you already have a uniform-convergence rate <var>N</var> for the entire class, one candidate family is <var>N<sub>γ</sub> = N</var> for every cutoff. The same threshold then applies across the family, and the score only selects which hypotheses you focus on.</p>
       <p><strong>Linear classifiers.</strong> For <var>w ≠ 0</var>, write <var>a<sub>w</sub>(x,y) = y(w · x)/‖w‖₂</var> for the signed margin of the normalized weight. Set <var>a<sub>0</sub>(x,y) = 0</var>. Use the minimum geometric margin on the training sample as the score.</p>
       <div class="formula"><var>ρ<sub>m</sub>(S,w) = min<sub>1≤i≤m</sub> a<sub>w</sub>(x<sub>i</sub>,y<sub>i</sub>)</var>.</div>
       <p>Positive rescaling of <var>w</var> preserves both predictions and the score. The same <var>w</var> can meet the cutoff on one training sample and miss it on another. If <var>ρ<sub>m</sub>(S,w) &gt; γ &gt; 0</var>, the training error is zero, so the gap inequality reads <var>err<sub>D</sub>(f<sub>w</sub>) ≤ ε</var>.</p>
@@ -142,11 +148,11 @@ open LearningTheory MeasureTheory
 def scoreMarginRate {H Z : Type} [MeasurableSpace Z]
     (P : Problem H Z)
     (ρ : (m : ℕ) → Sample Z m → H → ℝ)
-    (N : ℝ → Rate) : Prop :=
+    (rateAtCutoff : ℝ → Rate) : Prop :=
   ∀ ε δ : ℝ, 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
     ∀ m : ℕ, 0 &lt; m → ∀ D, Admissible P D →
       failureProb D (fun s : Sample Z m =>
-        ∀ γ : ℝ, 0 &lt; γ → N γ ε δ ≤ m →
+        ∀ γ : ℝ, 0 &lt; γ → (rateAtCutoff γ) ε δ ≤ m →
           ∀ h : H, γ &lt; ρ m s h →
             populationRisk P D h ≤ empiricalRisk P s h + ε) ≤
         ENNReal.ofReal δ</code></pre>
@@ -160,7 +166,7 @@ def scoreMarginRate {H Z : Type} [MeasurableSpace Z]
       <div class="formula">
         <var>ℙ<sub>S∼D<sup>m</sup></sub>[</var>
         <div class="formula-event">for every <var>γ &gt; 0</var> and <var>w ∈ ℝ<sup>d</sup></var>,<br>
-          if <var>m ≥ N(γ,ε,δ)</var>, then <var>err<sub>D</sub>(f<sub>w</sub>) ≤ err<sub>γ,S</sub>(w) + ε</var></div>
+          if <var>m ≥ N<sub>γ</sub>(ε,δ)</var>, then <var>err<sub>D</sub>(f<sub>w</sub>) ≤ err<sub>γ,S</sub>(w) + ε</var></div>
         <var>] ≥ 1 − δ</var>.
       </div>
       <p>Here the cutoff changes the empirical loss in the inequality, and all weights are covered whenever the cutoff's sample-size threshold is met. If the minimum signed margin exceeds <var>γ</var>, the empirical margin loss and ordinary training error are both zero, so this inequality gives the score-based gap conclusion for that pair.</p>
