@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learning Theory in Lean — Roi Livni</title>
+  <meta name="description" content="A guided introduction to specifying learning problems, sampling laws, and generalization guarantees in Lean.">
+  <link rel="canonical" href="https://rlivni.github.io/learning-theory/">
+  <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body class="sco guide">
+  <nav class="guide-top" aria-label="Site navigation">
+    <a href="../">← Roi Livni · Home</a>
+    <a class="right-link" href="../clt/">Computational Learning Theory</a>
+  </nav>
+
+  <header class="guide-header">
+    <h1>Learning Theory in Lean</h1>
+    <p class="guide-byline">Roi Livni · Tel Aviv University</p>
+    <p class="guide-subtitle">A guided introduction for learning theorists</p>
+  </header>
+
+  <main>
+    <div class="guide-intro">
+      <p>Start with a learning problem you can describe on paper. Choose a guarantee, write its statement in Lean, and see what a checked proof would certify. No prior Lean experience is assumed.</p>
+    </div>
+
+    <section aria-labelledby="lectures">
+      <h2 id="lectures">Lectures</h2>
+      <ol class="lecture-list">
+        <li class="lecture-row">
+          <span class="guide-number" aria-hidden="true">01</span>
+          <div>
+            <h3><a href="problem.html">Define a learning problem</a></h3>
+            <p>Write the general setup, restrict the admissible distributions, and specify how a sample is drawn.</p>
+          </div>
+          <a class="lecture-link" href="problem.html" aria-label="Start lecture 1: Define a learning problem">Start lecture →</a>
+        </li>
+        <li class="lecture-row">
+          <span class="guide-number" aria-hidden="true">02</span>
+          <div>
+            <h3><a href="bounds.html">State a generalization bound</a></h3>
+            <p>Compare a uniform-convergence rate, a fixed-score margin rate, and a rate for a named algorithm.</p>
+          </div>
+          <a class="lecture-link" href="bounds.html" aria-label="Start lecture 2: State a generalization bound">Start lecture →</a>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="worked-example">
+      <h2 id="worked-example">Running example</h2>
+      <p>Both lectures use threshold classifiers on 16 ordered points. In Lecture 1 you can change the set of allowable data distributions and the sampling rule. In Lecture 2 you can use those choices to compute a sample-size guarantee and check which predictors it covers.</p>
+    </section>
+
+    <section aria-labelledby="lean-use">
+      <h2 id="lean-use">Working with Lean</h2>
+      <p>You can follow the mathematics in the browser. The Lean commands assume access to a development checkout of the learning theory library. The guide marks proposed interfaces and proof targets as they appear.</p>
+    </section>
+  </main>
+
+  <footer>
+    <a href="../">Academic homepage</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a>
+  </footer>
+</body>
+</html>

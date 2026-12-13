@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 1 · Define a learning problem — Learning Theory in Lean</title>
+  <meta name="description" content="Specify a learning problem, restrict its admissible distributions, and choose a sampling law in this guided Lean lecture.">
+  <link rel="canonical" href="https://rlivni.github.io/learning-theory/problem.html">
+  <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" defer></script>
+</head>
+<body class="sco guide">
+  <nav class="guide-top" aria-label="Site navigation">
+    <a href="./">← Learning Theory in Lean</a>
+    <a class="right-link" href="bounds.html">Lecture 2 →</a>
+  </nav>
+
+  <header class="guide-header">
+    <h1>Define a learning problem</h1>
+    <p class="guide-byline">Lecture 1 · Learning Theory in Lean</p>
+  </header>
+
+  <nav class="contents guide-contents" aria-label="In this lecture">
+    <a href="#setup">General setup</a>
+    <a href="#distributions">Admissible laws</a>
+    <a href="#sampling">Sampling laws</a>
+    <a href="#builder">Try it</a>
+  </nav>
+
+  <main>
+    <section aria-labelledby="setup">
+      <h2 id="setup">Start with the general setup</h2>
+      <p>To define a learning problem, specify the observations, the hypotheses, the loss, and the statistical experiment. The same hypothesis class can give rise to several learning problems.</p>
+
+      <table class="guide-table">
+        <thead><tr><th scope="col">Object</th><th scope="col">What you supply</th><th scope="col">In our example</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><var>Z</var></th><td>Observation space</td><td>Pairs <var>(x,y)</var> with <var>x</var> in <var>{0,…,15}</var> and a binary label</td></tr>
+          <tr><th scope="row"><var>H</var></th><td>Hypotheses</td><td>The 17 thresholds <var>h<sub>a</sub>(x) = 𝟙{x ≥ a}</var>, for <var>a</var> from 0 to 16</td></tr>
+          <tr><th scope="row"><var>ℓ</var></th><td>Loss for a hypothesis and one observation</td><td>0–1 classification loss</td></tr>
+          <tr><th scope="row"><var>𝒟</var></th><td>Allowed population laws <var>D</var></td><td>All probability laws on <var>Z</var></td></tr>
+          <tr><th scope="row"><var>Q<sub>D,n</sub></var></th><td>Law of the entire sample for a given <var>D</var> and size <var>n</var></td><td>The i.i.d. law <var>D<sup>n</sup></var></td></tr>
+        </tbody>
+      </table>
+
+      <p>Population risk is <var>R<sub>D</sub>(h) = 𝔼<sub>z∼D</sub>ℓ(h,z)</var>. Here the empirical risk <var>R̂<sub>S</sub>(h)</var> is the average loss over the recorded sample. A guarantee quantifies over <var>D</var> in <var>𝒟</var> and takes probability over the whole sample <var>S∼Q<sub>D,n</sub></var>.</p>
+
+      <h3>Give the problem a name in Lean</h3>
+      <div class="code-block">
+        <div class="code-caption"><span>GuideProblem.lean</span><button type="button" data-copy="problem-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definition of the threshold problem"><code id="problem-code">import LearningTheory.Models.BinaryClassification.Basic
+
+open LearningTheory MeasureTheory
+local instance : MeasurableSpace (Fin 16) := ⊤
+
+def thresholds : Problem (Fin 17) (Fin 16 × Bool) :=
+  binaryClassification (fun a x => decide (a.val ≤ x.val))
+
+#check thresholds</code></pre>
+      </div>
+      <p><code>Fin 16</code> means the integers from 0 to 15, and <code>Fin 17</code> indexes the thresholds. <code>decide</code> turns the comparison into a Boolean prediction. The constructor supplies 0–1 loss and admits all distributions. The current library uses i.i.d. sampling.</p>
+    </section>
+
+    <section aria-labelledby="distributions">
+      <h2 id="distributions">Add an assumption on the population law</h2>
+      <p>Suppose you know the input marginal is supported on at most eight points, with the point locations and their masses unspecified. The quantifier becomes “for every <var>D</var> in <var>𝒟<sub>≤8</sub></var>,” where</p>
+      <div class="formula">𝒟<sub>≤8</sub> = { D : ∃ B ⊆ X, |B| ≤ 8 and D(B × {0,1}) = 1 }.</div>
+      <p>The hypothesis class and loss stay fixed. Labels can have any conditional distribution. Each admissible <var>D</var> may have its own set <var>B</var>. For a fixed <var>D</var>, a proof can choose such a <var>B</var> before sampling and use at most nine threshold restrictions on it.</p>
+
+      <div class="code-block">
+        <div class="code-caption"><span>Append to GuideProblem.lean</span><button type="button" data-copy="restricted-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definition of the restricted law family"><code id="restricted-code">def supportAtMost8 (D : ProbabilityMeasure (Fin 16 × Bool)) : Prop :=
+  ∃ B : Finset (Fin 16), B.card ≤ 8 ∧
+    (D : Measure (Fin 16 × Bool)) {z | z.1 ∈ B} = 1
+
+def sparseThresholds : Problem (Fin 17) (Fin 16 × Bool) :=
+  { thresholds with allows := supportAtMost8 }</code></pre>
+      </div>
+      <p><code>allows</code> is the population-law predicate in <code>Problem</code>. The braces copy the original problem and set that field. Seeing eight distinct values in a finite sample does not establish that the true population is supported on eight.</p>
+    </section>
+
+    <section aria-labelledby="sampling">
+      <h2 id="sampling">Specify the sampling law</h2>
+      <p>Keep whichever population family you chose. Now change the distribution <var>Q<sub>D,n</sub></var> of the whole sample. Compare two ways of recording observations from the same <var>D</var>.</p>
+
+      <table class="guide-table">
+        <thead><tr><th scope="col">Protocol</th><th scope="col">Recorded sample</th><th scope="col">Independent draws</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">i.i.d.</th><td>Draw <var>U<sub>1</sub>,…,U<sub>m</sub></var> independently from <var>D</var> and record them.</td><td><var>m</var> for <var>n = m</var> entries</td></tr>
+          <tr><th scope="row">Duplicated pairs</th><td>Draw the same way, then record <var>(U<sub>1</sub>,U<sub>1</sub>,…,U<sub>m</sub>,U<sub>m</sub>)</var>.</td><td><var>m</var> for <var>n = 2m</var> entries</td></tr>
+        </tbody>
+      </table>
+
+      <p>Every recorded entry has marginal <var>D</var> in both cases. In the duplicated protocol each term appears twice in the empirical average, which is exactly the average over the <var>m</var> independent draws. A Hoeffding argument therefore uses <var>m</var>. A theorem phrased in recorded sample size must account for the difference between <var>m</var> and <var>n</var>.</p>
+      <p class="note"><strong>Interface status.</strong> The library currently uses the i.i.d. product law. Custom sample laws are part of the design. This duplicated protocol can already be analyzed on paper by reducing its average to the independent sample.</p>
+    </section>
+
+    <section aria-labelledby="builder">
+      <h2 id="builder">Build the experiment</h2>
+      <div class="guide-tool">
+        <form data-experiment hidden>
+          <fieldset>
+            <legend>Admissible distributions <var>𝒟</var></legend>
+            <label class="choice"><input type="radio" name="laws" value="all" checked>All laws on <var>Z</var></label>
+            <label class="choice"><input type="radio" name="laws" value="few">Input support has at most eight points</label>
+          </fieldset>
+          <fieldset>
+            <legend>Sample law <var>Q<sub>D,n</sub></var></legend>
+            <label class="choice"><input type="radio" name="sampling" value="iid" checked>Record each independent draw once</label>
+            <label class="choice"><input type="radio" name="sampling" value="paired">Record each independent draw twice</label>
+          </fieldset>
+        </form>
+        <dl class="result-list" aria-live="polite">
+          <div><dt>Population assumption</dt><dd id="experiment-laws">Every distribution on the 16 inputs and binary labels is allowed.</dd></div>
+          <div><dt>Sample size</dt><dd id="experiment-size">n = m: every recorded entry is an independent draw.</dd></div>
+          <div><dt>Uniform proof</dt><dd id="experiment-proof">A union bound has 17 threshold predictions to cover.</dd></div>
+        </dl>
+        <a class="guide-button" id="carry-experiment" href="bounds.html#calculator">Use these choices in Lecture 2 →</a>
+      </div>
+
+      <details>
+        <summary>Check your understanding</summary>
+        <p>You have 200 entries recorded as 100 duplicated pairs. For a fixed hypothesis, the sample mean is an average of 100 independent losses. Restricting the population support to eight points reduces how many different threshold predictions a uniform proof must cover. It leaves the number of independent draws at 100.</p>
+      </details>
+    </section>
+
+    <div class="guide-next">
+      <a href="./">← Guide home</a>
+      <a href="bounds.html">Lecture 2 · State a generalization bound →</a>
+    </div>
+  </main>
+
+  <footer>
+    <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a>
+  </footer>
+</body>
+</html>
