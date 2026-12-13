@@ -65,6 +65,7 @@ section { scroll-margin-top: 12px; }
   font-size: 1.07rem;
   line-height: 1.6;
 }
+.formula-event { padding-inline-start: .85rem; }
 .formula + .formula { margin-top: -.25rem; }
 .formula var { white-space: nowrap; }
 .guide-table { width: 100%; margin: .65rem 0; border-collapse: collapse; }
