@@ -176,4 +176,8 @@ button:active { border-style: inset; }
   .guide-top .right-link { margin-left: 0; }
   .code-caption { flex-wrap: wrap; }
   pre { font-size: .8rem; }
+  .rate-table thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  .rate-table, .rate-table tbody, .rate-table tr, .rate-table td { display: block; }
+  .rate-table td:first-child { border-bottom: 0; padding-bottom: 0; }
+  .rate-table td + td { padding-top: .15rem; }
 }
