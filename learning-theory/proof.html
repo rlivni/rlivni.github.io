@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lecture 3 · Construct a proof — Learning Theory in Lean</title>
+  <meta name="description" content="Turn a finite-class uniform-convergence argument into a Lean proof and plan proofs for linear classifiers and stochastic convex optimization.">
+  <link rel="canonical" href="https://rlivni.github.io/learning-theory/proof.html">
+  <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" defer></script>
+</head>
+<body class="sco guide">
+  <nav class="guide-top" aria-label="Site navigation">
+    <a href="./">← Learning Theory in Lean</a>
+    <a class="right-link" href="bounds.html">Lecture 2 · Define a generalization bound</a>
+  </nav>
+
+  <header class="guide-header">
+    <h1>Construct a proof</h1>
+    <p class="guide-byline">Lecture 3 · Learning Theory in Lean</p>
+  </header>
+
+  <nav class="contents guide-contents" aria-label="In this lecture">
+    <a href="#target">Choose the theorem</a>
+    <a href="#argument">Build the argument</a>
+    <a href="#lean-proof">Assemble the Lean proof</a>
+    <a href="#other-examples">Linear classifiers and SCO</a>
+    <a href="#review">Review the theorem</a>
+  </nav>
+
+  <main>
+    <section aria-labelledby="target">
+      <h2 id="target">1. Choose the theorem to prove</h2>
+      <p>The theorist asks Chat to prove a uniform-convergence rate for the <a href="problem.html#finite-class">eight hypotheses from Lecture 1</a>. They use <code>FiniteUniformRate</code>, the <a href="bounds.html#uniform">two-sided statement from Lecture 2</a>. Chat proposes the following function of accuracy and confidence.</p>
+      <div class="formula"><var>N<sub>8</sub>(ε,δ) = ⌈log(16/δ)/(2ε²)⌉</var>.</div>
+      <p>For every population law <var>D</var> on the labeled examples, every <var>ε &gt; 0</var>, every <var>0 &lt; δ &lt; 1</var>, and every positive <var>m ≥ N<sub>8</sub>(ε,δ)</var>, the theorem says</p>
+      <div class="formula">
+        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ ∀ h ∈ H,</var>
+        <var>|err<sub>D</sub>(h) − err<sub>S</sub>(h)| ≤ ε ] ≥ 1 − δ</var>.
+      </div>
+      <p>Here is the Lean rate definition. <code>Rate</code> returns a natural number, and <code>⌈·⌉₊</code> is the natural-number ceiling. The rate and the proof belong in the same example file as <code>finiteClass</code> and <code>FiniteUniformRate</code>, so they share the declared measurable space on the three inputs.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>The rate in FiniteProblem.lean</span><button type="button" data-copy="n8-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definition of the sample size function N8"><code id="n8-code">noncomputable def N8 : LearningTheory.Rate :=
+  fun ε δ => ⌈Real.log (16 / δ) / (2 * ε ^ 2)⌉₊</code></pre>
+      </div>
+      <p>The rate uses the imports <code>Mathlib.Algebra.Order.Floor.Semiring</code> and <code>Mathlib.Analysis.SpecialFunctions.Log.Basic</code>. The theorem Chat is trying to prove has type <code>FiniteUniformRate N8</code>. This type fixes the scope of the result before the proof is written.</p>
+    </section>
+
+    <section aria-labelledby="argument">
+      <h2 id="argument">2. Break the mathematical proof into lemmas</h2>
+
+      <h3>One hypothesis</h3>
+      <p>Fix <var>h</var>. Its 0–1 losses on <var>z<sub>1</sub>,…,z<sub>m</sub></var> are i.i.d. in <var>[0,1]</var>. Their common mean is <var>err<sub>D</sub>(h)</var> and their average is <var>err<sub>S</sub>(h)</var>. Apply Hoeffding to the two tails.</p>
+      <div class="formula">
+        <var>ℙ[ |err<sub>D</sub>(h) − err<sub>S</sub>(h)| &gt; ε ]</var>
+        <var>≤ 2 exp(−2mε²)</var>.
+      </div>
+      <p>In Lean, the input to the concentration lemma is a family of random variables on the sample space. Chat constructs the <var>i</var>th variable by reading coordinate <var>i</var> of the sample and applying the loss for <var>h</var>. The product law supplies independence. The loss definition supplies measurability on the finite observation space and the bounds <var>0 ≤ ℓ ≤ 1</var>. Mathlib's <code>hasSubgaussianMGF_of_mem_Icc</code> handles centering and boundedness. Its sum tail bound applies once Chat establishes independence. Applying it to the centered losses and their negatives supplies the two tails. <a href="https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Probability/Moments/SubGaussian.lean">Mathlib concentration lemmas</a></p>
+
+      <h3>All eight hypotheses on the same sample</h3>
+      <p>Uniform convergence fails exactly on the union of the eight failure events. There are <var>2³ = 8</var> maps from three inputs to two labels. The union bound multiplies the one-hypothesis bound by eight. It applies even though all eight events use the same sample.</p>
+      <div class="formula">
+        <var>ℙ[ ∃ h ∈ H, |err<sub>D</sub>(h) − err<sub>S</sub>(h)| &gt; ε ]</var>
+        <var>≤ 16 exp(−2mε²)</var>.
+      </div>
+      <p>The corresponding Lean lemma bounds <code>failureProb D</code> for the predicate <code>UniformOn finiteClass D s ε</code>. Chat identifies the complement of <code>UniformOn</code> with the union, applies <code>measure_iUnion_le</code>, and uses the cardinality of <code>Fin 3 → Bool</code> to evaluate the sum of the eight bounds.</p>
+
+      <h3>From a tail estimate to a rate</h3>
+      <p>From <var>m ≥ N<sub>8</sub>(ε,δ)</var> we get <var>2mε² ≥ log(16/δ)</var>. Exponentiating gives <var>16 exp(−2mε²) ≤ δ</var>. This becomes a separate arithmetic lemma. The probabilistic lemma gives a bound for arbitrary positive <var>m</var>, and the arithmetic lemma tells us when that bound meets the requested confidence.</p>
+    </section>
+
+    <section aria-labelledby="lean-proof">
+      <h2 id="lean-proof">3. Assemble the Lean proof</h2>
+      <p>Chat gives the two lemmas precise types. <code>TailEight</code> says what the mathematical argument through the union bound must establish. <code>TailFitsN8</code> says what the arithmetic argument must establish. Each is a proposition that needs its own proof.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Statements of the two helper lemmas</span><button type="button" data-copy="helper-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Two propositions for the tail estimate and sample threshold"><code id="helper-code">open LearningTheory MeasureTheory
+
+def TailEight : Prop :=
+  ∀ (D : ProbabilityMeasure (Fin 3 × Bool)),
+    Admissible finiteClass D →
+    ∀ (m : ℕ), 0 &lt; m → ∀ (ε : ℝ), 0 &lt; ε →
+      failureProb D (fun s : Sample (Fin 3 × Bool) m =>
+        UniformOn finiteClass D s ε) ≤
+        ENNReal.ofReal (16 * Real.exp (-(2 * (m : ℝ) * ε ^ 2)))
+
+def TailFitsN8 : Prop :=
+  ∀ (ε δ : ℝ), 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
+    ∀ (m : ℕ), N8 ε δ ≤ m →
+      16 * Real.exp (-(2 * (m : ℝ) * ε ^ 2)) ≤ δ</code></pre>
+      </div>
+      <p>With proofs <code>hTail</code> and <code>hFit</code> of those types in hand, the assembly is short. The line starting with <code>refine</code> supplies the trivial witness <code>()</code> for uniform convergence. The <code>intro</code> line takes arbitrary accuracy, confidence, size and distribution satisfying the hypotheses. The two inequalities in <code>calc</code> then bound the failure probability by <code>δ</code>. <code>ENNReal.ofReal</code> puts each real-valued bound in the nonnegative extended reals, the type used for measures.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Proof that assembles the lemmas</span><button type="button" data-copy="assembly-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean proof that combines the two helper lemmas"><code id="assembly-code">theorem finiteUniformRate_from_lemmas
+    (hTail : TailEight) (hFit : TailFitsN8) : FiniteUniformRate N8 := by
+  refine ⟨(), ?_⟩
+  intro ε δ hε hδ hδ₁ m hm hmN D hD
+  calc
+    failureProb D (fun s : Sample (Fin 3 × Bool) m =>
+        UniformOn finiteClass D s ε)
+        ≤ ENNReal.ofReal (16 * Real.exp (-(2 * (m : ℝ) * ε ^ 2))) :=
+      hTail D hD m hm ε hε
+    _ ≤ ENNReal.ofReal δ :=
+      ENNReal.ofReal_le_ofReal (hFit ε δ hε hδ hδ₁ m hmN)</code></pre>
+      </div>
+      <p>This excerpt takes the two helper proofs as inputs. In a complete proof candidate, Chat supplies proofs of both lemmas, say <code>finiteTailEight</code> and <code>tailFitsN8</code>. The final declaration uses those proved lemmas and has type <code>FiniteUniformRate N8</code>.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>The final declaration once the lemmas are supplied</span></div>
+        <pre tabindex="0" aria-label="The intended final Lean theorem without helper premises"><code>theorem finiteUniformRateEight : FiniteUniformRate N8 :=
+  finiteUniformRate_from_lemmas finiteTailEight tailFitsN8</code></pre>
+      </div>
+      <p>In Lean the expression to the right of <code>:=</code> is the proof. Its required type is the proposition after the colon. For comparison, the same argument works for the indexed family <code>Fin k → Bool</code>. The cardinality becomes <var>2<sup>k</sup></var>, and the logarithm in the rate becomes <var>log(2·2<sup>k</sup>/δ)</var>.</p>
+    </section>
+
+    <section aria-labelledby="other-examples">
+      <h2 id="other-examples">4. Plan the proof for the other two problems</h2>
+
+      <h3>Linear classifiers in ℝ<sup><var>d</var></sup></h3>
+      <p>The theorist asks for a distribution-independent uniform-convergence rate for the <a href="problem.html#linear-class">homogeneous linear class</a>. Chat first states a rate indexed by <var>d</var>. The proof needs a VC upper bound for <var>f<sub>w</sub>(x) = sgn(w · x)</var> with the guide's convention <var>sgn(0) = +1</var>, a connection to the class of 0–1 loss functions, and a uniform-deviation theorem whose hypotheses hold for that class. The last step turns the deviation estimate into a sample-size function.</p>
+      <p>If the theorist instead asks for the <a href="bounds.html#sample-score">geometric-margin rate</a>, Chat must state any population assumption, such as <var>‖x‖₂ ≤ 1</var> almost surely under <var>D</var>, and prove the event with all cutoffs and weights quantified together. The minimum geometric margin and the empirical margin loss give distinct theorem statements.</p>
+
+      <h3>Stochastic convex optimization</h3>
+      <p>The theorist asks for a <a href="bounds.html#algorithm">learning rate for the averaged projected SGD learner</a>. Chat fixes the step-size schedule, one fresh example per step, and the output <var>w̄<sub>T</sub></var> with <var>T = m</var>. The proof uses the projection and subgradient inequalities to sum the per-step comparisons with a minimizer of <var>F</var>. Fresh sampling relates those comparisons to population loss and allows a high-probability concentration step. Convexity yields the bound for the average.</p>
+      <p>The theorem bounds the population excess loss <var>F(w̄<sub>T</sub>) − inf<sub>w∈W</sub> F(w)</var>. If Chat uses an existing SGD theorem, it shows that the theorem applies to this initialization, step-size schedule, subgradient rule, sampling law, and averaged output. <a href="../sco/pdf/lecture_9.pdf">SCO Lecture 9, projected SGD</a></p>
+    </section>
+
+    <section aria-labelledby="review">
+      <h2 id="review">5. Read the statement and its assumptions</h2>
+      <p>Before compiling, the theorist reads the final declaration and follows its definitions. For the finite example, check the eight hypotheses, the 0–1 loss, the product sampling law, the quantifiers over <var>ε,δ,m,D</var>, and the single event that controls every hypothesis. Each supporting lemma needs a proof in the candidate or in its imports. Any <code>sorry</code> in a proof marks an obligation that has been left open.</p>
+      <p>The next lecture will take a complete proof candidate through compilation and show how Lean reports success or an unresolved obligation.</p>
+    </section>
+
+    <div class="guide-next">
+      <a href="bounds.html">← Lecture 2 · Define a generalization bound</a>
+      <a href="./">Guide home →</a>
+    </div>
+  </main>
+
+  <footer>
+    <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a>
+  </footer>
+</body>
+</html>
