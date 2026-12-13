@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lecture 2 · Define a generalization bound — Learning Theory in Lean</title>
-  <meta name="description" content="Define uniform convergence for a finite class, the Perceptron margin rate, and the sample size for averaged projected SGD.">
+  <meta name="description" content="Use Rate and HasRate, then define a margin-rate family and state a simultaneous score guarantee with the proposed HasMarginRate interface.">
   <link rel="canonical" href="https://rlivni.github.io/learning-theory/bounds.html">
   <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
   <link rel="stylesheet" href="guide.css">
@@ -24,7 +24,8 @@
   <nav class="contents guide-contents" aria-label="In this lecture">
     <a href="#rate">One rate</a>
     <a href="#uniform">Uniform convergence</a>
-    <a href="#margin">Perceptron</a>
+    <a href="#margin">MarginRate</a>
+    <a href="#sample-score">HasMarginRate</a>
     <a href="#algorithm">Projected SGD</a>
   </nav>
 
@@ -70,15 +71,24 @@ noncomputable def N8Upper : LearningTheory.Rate :=
 def FiniteUniformRate (N : LearningTheory.Rate) : Prop :=
   (LearningTheory.uniformConvergence finiteClass).HasRate N</code></pre>
       </div>
-      <p><code>N8</code> is the threshold function. <code>FiniteUniformRate N8</code> is the proposition that the threshold gives the stated guarantee. <a href="proof.html#target">Lecture 3 constructs its proof</a>.</p>
+      <p><code>N8</code> gives a number for each pair <var>(ε,δ)</var>. Applying <code>HasRate</code> to the chosen property and <code>N8</code> produces the proposition <code>FiniteUniformRate N8</code>. The library supplies the quantifiers over accuracy, confidence, sample size and admissible distributions. <a href="proof.html#target">Lecture 3 constructs the proof</a>.</p>
       <p class="small">The CLT notes use a strict inequality for the absolute gap. SCO and the Lean definition use a weak inequality. <a href="../clt/pdf/lecture_2.pdf">CLT, Definition 2.3</a> · <a href="../sco/pdf/lecture_5.pdf">SCO, Definition 5.5</a></p>
     </section>
 
     <section aria-labelledby="margin">
-      <h2 id="margin">The dimension-free Perceptron rate</h2>
+      <h2 id="margin">From Rate to MarginRate</h2>
+      <p>For a finite class we supplied <code>N : Rate</code> and obtained the sample size <code>N ε δ</code>. For linear classifiers we would like the sample size to depend also on a margin <var>γ</var>. We propose to give this family of rates its own name.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Proposed addition to LearningTheory</span><button type="button" data-copy="margin-type-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definition of the MarginRate type"><code id="margin-type-code">namespace LearningTheory
+abbrev MarginRate := ℝ → Rate
+end LearningTheory</code></pre>
+      </div>
+      <p>For <code>B : MarginRate</code>, read <code>B γ</code> as “the rate at cutoff <var>γ</var>.” It has type <code>Rate</code>. Applying it to accuracy and failure probability gives the sample size <code>(B γ) ε δ</code>.</p>
+
+      <h3>The Perceptron example</h3>
       <p>Return to the <a href="problem.html#linear-class">linear classifiers</a> <var>f<sub>w</sub>(x) = sgn(w · x)</var>. Suppose <var>‖x‖₂ ≤ 1</var> almost surely. How many examples does Perceptron need if a unit vector separates the distribution with margin <var>1/2</var>?</p>
 
-      <h3>Fix the margin and the output rule</h3>
       <p>More generally, fix <var>0 &lt; γ ≤ 1</var>. Assume there is a vector <var>w<sup>★</sup></var> of norm at most one with <var>y(w<sup>★</sup> · x) ≥ γ</var> almost surely under <var>D</var>. This is the <a href="problem.html#distributions">restriction on the distribution from Lecture 1</a>.</p>
       <p>Start at <var>w<sub>0</sub> = 0</var>. At step <var>i</var>, predict <var>sgn(w<sub>i−1</sub> · x<sub>i</sub>)</var>, with <var>sgn(0) = +1</var>. Add <var>y<sub>i</sub>x<sub>i</sub></var> to the weight on a mistake. The mistake bound is <var>1/γ²</var>. For the population-error guarantee, choose <var>T</var> uniformly from <var>{0,…,m−1}</var>, independently of the sample, and return the classifier with weight <var>w<sub>T</sub></var>. <a href="../clt/pdf/lecture_6.pdf#page=4">CLT Lecture 6, Theorems 6.1 and 6.2</a></p>
 
@@ -89,7 +99,7 @@ def FiniteUniformRate (N : LearningTheory.Rate) : Prop :=
       <div class="formula"><var>N<sub>γ</sub>(ε,δ) = ⌈1/(δγ²ε)⌉</var>.</div>
       <div class="code-block">
         <div class="code-caption"><span>A family of Perceptron rates and its value at margin 1/2</span><button type="button" data-copy="margin-rate-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean declarations of the Perceptron rates"><code id="margin-rate-code">noncomputable def perceptronRates : ℝ → LearningTheory.Rate :=
+        <pre tabindex="0" aria-label="Lean declarations of the Perceptron rates"><code id="margin-rate-code">noncomputable def perceptronRates : LearningTheory.MarginRate :=
   fun γ => fun ε δ => ⌈1 / (δ * γ ^ 2 * ε)⌉₊
 
 noncomputable def rateAtHalf : LearningTheory.Rate :=
@@ -99,41 +109,93 @@ noncomputable def rateAtHalf : LearningTheory.Rate :=
       <div class="formula"><var>ℙ<sub>S,T</sub>[ err<sub>D</sub>(w<sub>T</sub>) ≤ ε ] ≥ 1 − δ</var>.</div>
       <p>For example, <code>rateAtHalf</code> at <var>ε = 0.1</var> and <var>δ = 0.05</var> gives <var>800</var> examples. At this sample size the returned classifier has population error at most <var>10%</var> with probability at least <var>95%</var>.</p>
 
-      <h3 id="sample-score">What if you measure the margin on the training sample?</h3>
-      <p>The Perceptron theorem fixes <var>γ</var> as an assumption on <var>D</var>. Suppose we assume only <var>‖x‖₂ ≤ 1</var> almost surely and want a guarantee for any weight with a large observed margin. For <var>w ≠ 0</var>, define its score by</p>
+    </section>
+
+    <section aria-labelledby="sample-score">
+      <h2 id="sample-score">State a score guarantee with HasMarginRate</h2>
+      <p>Suppose we want a guarantee for <em>every</em> weight with a large observed margin. We propose a counterpart to <code>HasRate</code>. Given a problem <code>P</code>, we specify a score <code>ρ</code> and a family of rates <code>B</code>. The score may depend on the hypothesis alone or on the sample as well.</p>
+      <table class="guide-table">
+        <thead><tr><th scope="col">Rate</th><th scope="col">Sample size</th><th scope="col">Statement in Lean</th></tr></thead>
+        <tbody>
+          <tr><td><code>N : Rate</code></td><td><code>N ε δ</code></td><td><code>(uniformConvergence P).HasRate N</code></td></tr>
+          <tr><td><code>B : MarginRate</code></td><td><code>(B γ) ε δ</code></td><td><code>P.HasMarginRate ρ B</code></td></tr>
+        </tbody>
+      </table>
+      <p>Both expressions in the last column have type <code>Prop</code>. Lean supplies the quantifiers automatically. A proof is a separate object.</p>
+      <p>In <code>P.HasMarginRate ρ B</code>, the rate <code>B γ</code> specifies the sample size needed at cutoff <var>γ</var>. The score selects the hypotheses whose value exceeds that cutoff. With probability at least <var>1−δ</var>, the one-sided gap bound holds simultaneously for every qualifying pair <var>(γ,h)</var>. This lets us choose both after seeing the sample.</p>
+
+      <h3>Use the score of a linear classifier</h3>
+      <p>Let <code>boundedLinear d</code> be the linear problem from Lecture 1 with <var>‖x‖₂ ≤ 1</var> almost surely. For <var>w ≠ 0</var> let <code>trainingMargin d</code> be the minimum signed geometric margin</p>
       <div class="formula"><var>ρ<sub>m</sub>(s,w) = min<sub>1≤i≤m</sub> y<sub>i</sub>(w · x<sub>i</sub>)/‖w‖₂</var>.</div>
-      <p>Set <var>ρ<sub>m</sub>(s,0) = 0</var>. To choose both the cutoff and the weight after seeing <var>S</var>, we need a separate family of rates <var>B<sub>γ</sub></var> with the following simultaneous guarantee. For every admissible <var>D</var> and each positive <var>m</var>, require</p>
+      <p>Set the score of the zero vector to zero. Once we have named this problem and score, the following declaration works for any proposed family <code>B</code>.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>The linear margin claim</span><button type="button" data-copy="linear-claim-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Applying HasMarginRate to the bounded linear problem"><code id="linear-claim-code">def linearMarginClaim (d : ℕ) (B : LearningTheory.MarginRate) : Prop :=
+  (boundedLinear d).HasMarginRate (trainingMargin d) B</code></pre>
+      </div>
+      <p>The Perceptron example used <var>γ</var> as an assumption on the population and bounded the error of one random iterate. Here <var>γ</var> is a cutoff on the observed score. The claim <code>linearMarginClaim d B</code> requires a uniform guarantee for that score, even when the distribution has no separating hyperplane.</p>
+      <details>
+        <summary>What does HasMarginRate say mathematically?</summary>
+        <p>For every admissible <var>D</var>, every <var>ε &gt; 0</var>, every <var>0 &lt; δ &lt; 1</var> and every positive <var>m</var>, the one-sided statement is</p>
       <div class="formula">
         <var>ℙ<sub>S∼D<sup>m</sup></sub>[</var>
         <div class="formula-event">
-          for every <var>γ &gt; 0</var> and every <var>w ∈ ℝ<sup>d</sup></var>,<br>
-          if <var>m ≥ B<sub>γ</sub>(ε,δ)</var> and <var>ρ<sub>m</sub>(S,w) &gt; γ</var>, then <var>err<sub>D</sub>(w) ≤ ε</var>
+          for every <var>γ &gt; 0</var> and every <var>h ∈ H</var>,<br>
+          if <var>m ≥ B<sub>γ</sub>(ε,δ)</var> and <var>ρ<sub>m</sub>(S,h) &gt; γ</var>, then <var>Δ<sub>D,S</sub>(h) ≤ ε</var>
         </div>
         <var>] ≥ 1 − δ</var>.
       </div>
-      <p>A positive score implies zero training error, so the population error here equals the generalization gap. Establishing this event for <var>B<sub>γ</sub></var> requires a bound uniform over the qualifying weights. The Perceptron rate above controls one algorithm's output.</p>
+        <p>In the linear example, positive training margin implies zero empirical error. The conclusion becomes <var>err<sub>D</sub>(w) ≤ ε</var>. The quantifier over <var>γ</var> is inside the probability because a separate probability bound for each fixed cutoff can have a different failure event at each cutoff.</p>
+      </details>
       <details>
-        <summary>Lean statement for fixed and sample-dependent scores</summary>
-        <p>In the guide's definition below, <code>failureProb</code> bounds the outer probability of the complement of the event. The cutoff and hypothesis both appear inside <code>fun s =&gt;</code>.</p>
+        <summary>How the proposed definition builds the proposition in Lean</summary>
+        <p>These declarations extend the library's <code>Problem</code> type in the guide. They use <code>MarginRate</code> from above and the library's <code>failureProb</code>, which measures the outer probability of the complement of the event.</p>
         <div class="code-block">
-          <div class="code-caption"><span>The score rule and the family of rates</span><button type="button" data-copy="margin-code" hidden>Copy Lean</button></div>
-          <pre tabindex="0" aria-label="Lean proposition for the simultaneous margin guarantee"><code id="margin-code">import LearningTheory.Properties
+          <div class="code-caption"><span>The proposed HasMarginRate definition</span><button type="button" data-copy="margin-code" hidden>Copy Lean</button></div>
+          <pre tabindex="0" aria-label="Lean definition of the simultaneous margin guarantee"><code id="margin-code">namespace LearningTheory
 
-open LearningTheory MeasureTheory
+abbrev MarginScore (H Z : Type*) :=
+  (m : ℕ) → Sample Z m → H → ℝ
 
-def scoreMarginRate {H Z : Type} [MeasurableSpace Z]
-    (P : Problem H Z)
-    (ρ : (m : ℕ) → Sample Z m → H → ℝ)
-    (rateAtCutoff : ℝ → Rate) : Prop :=
+def Problem.HasMarginRate {H Z : Type*} [MeasurableSpace Z]
+    (P : Problem H Z) (ρ : MarginScore H Z) (B : MarginRate)
+    (twoSided : Bool := false) : Prop :=
   ∀ ε δ : ℝ, 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
     ∀ m : ℕ, 0 &lt; m → ∀ D, Admissible P D →
       failureProb D (fun s : Sample Z m =>
-        ∀ γ : ℝ, 0 &lt; γ → (rateAtCutoff γ) ε δ ≤ m →
+        ∀ γ : ℝ, 0 &lt; γ → (B γ) ε δ ≤ m →
           ∀ h : H, γ &lt; ρ m s h →
-            populationRisk P D h ≤ empiricalRisk P s h + ε) ≤
-        ENNReal.ofReal δ</code></pre>
+            populationRisk P D h ≤ empiricalRisk P s h + ε ∧
+            (twoSided = true →
+              empiricalRisk P s h ≤ populationRisk P D h + ε)) ≤
+        ENNReal.ofReal δ
+
+end LearningTheory</code></pre>
         </div>
-        <p>For the geometric margin, supply the rule <var>ρ<sub>m</sub>(s,w)</var>. A fixed score <code>q : H → ℝ</code> fits the same statement as <code>fun _ _ h =&gt; q h</code>. For a two-sided gap, also require empirical loss to be at most population loss plus <var>ε</var>.</p>
+        <p>For a score <code>q : H → ℝ</code> fixed independently of the sample, write <code>P.HasMarginRate (fun _ _ h =&gt; q h) B</code>. For an absolute gap, use <code>P.HasMarginRate ρ B (twoSided := true)</code>.</p>
+      </details>
+      <details>
+        <summary>Lean definitions of boundedLinear and trainingMargin</summary>
+        <p>These definitions use <code>E d</code> and <code>linearClass d</code> from <a href="problem.html#linear-class">LinearProblem.lean</a> and the proposed definitions above. For a nonempty sample, the infimum of the finite set of signed margins is their minimum.</p>
+        <div class="code-block">
+          <div class="code-caption"><span>Inputs to linearMarginClaim</span><button type="button" data-copy="linear-score-code" hidden>Copy Lean</button></div>
+          <pre tabindex="0" aria-label="The bounded-input problem and signed geometric margin"><code id="linear-score-code">open LearningTheory MeasureTheory
+open scoped RealInnerProductSpace
+
+noncomputable def boundedLinear (d : ℕ) :
+    Problem (E d) (E d × Bool) :=
+  { linearClass d with
+    allows := fun D => (linearClass d).allows D ∧
+      (D : Measure (E d × Bool)) {z | 1 &lt; ‖z.1‖} = 0 }
+
+noncomputable def trainingMargin (d : ℕ) :
+    MarginScore (E d) (E d × Bool) :=
+  fun m s w =>
+    sInf (Set.range fun i : Fin m =>
+      let y : ℝ := if (s i).2 then 1 else -1
+      y * ⟪w, (s i).1⟫_ℝ / ‖w‖)</code></pre>
+        </div>
+        <p>In Lean, real division by zero gives zero, so the same expression implements the convention for <var>w = 0</var>.</p>
       </details>
       <details>
         <summary>How the empirical margin-loss statement differs</summary>
