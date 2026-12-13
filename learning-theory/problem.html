@@ -40,18 +40,18 @@
           <tr><th scope="row"><var>H</var></th><td>The hypothesis class or feasible decision set</td></tr>
           <tr><th scope="row"><var>ℓ</var></th><td>The loss <var>ℓ(h,z)</var> of hypothesis <var>h</var> on observation <var>z</var></td></tr>
           <tr><th scope="row"><var>𝒟</var></th><td>The family of allowed population laws <var>D</var> on <var>Z</var></td></tr>
-          <tr><th scope="row"><var>Q<sub>D,n</sub></var></th><td>The law of the whole sample at size <var>n</var> for a given <var>D</var></td></tr>
+          <tr><th scope="row"><var>Q<sub>D,m</sub></var></th><td>The law of the whole sample at size <var>m</var> for a given <var>D</var></td></tr>
         </tbody>
       </table>
 
-      <p>Population risk is <var>R<sub>D</sub>(h) = 𝔼<sub>z∼D</sub> ℓ(h,z)</var>, and <var>R̂<sub>S</sub>(h)</var> here is the average loss over the recorded sample. A guarantee quantifies over <var>D ∈ 𝒟</var> and takes probability over <var>S∼Q<sub>D,n</sub></var>. In our three starting problems, <var>𝒟</var> contains every population law and <var>Q<sub>D,n</sub> = D<sup>n</sup></var>.</p>
+      <p>Write <var>L<sub>D</sub>(h) = 𝔼<sub>z∼D</sub>[ℓ(h,z)]</var> for the population loss and <var>L<sub>S</sub>(h) = (1/m) ∑<sub>i=1</sub><sup>m</sup> ℓ(h,z<sub>i</sub>)</var> for the empirical loss on <var>S = (z<sub>1</sub>,…,z<sub>m</sub>)</var>. A guarantee holds for every <var>D ∈ 𝒟</var> and takes probability over <var>S∼Q<sub>D,m</sub></var>. The three examples start with all population laws allowed and i.i.d. samples, so <var>Q<sub>D,m</sub> = D<sup>m</sup></var>.</p>
     </section>
 
     <section aria-labelledby="examples">
       <h2 id="examples">Define the three running examples</h2>
 
       <h3 id="finite-class">A finite hypothesis class</h3>
-      <p>Let <var>X = {0,1,2}</var>, with binary labels, and take <var>H</var> to be all eight maps <var>X → {0,1}</var>. Use 0–1 loss. In Lean, <code>Fin 3</code> indexes the inputs and <code>Bool</code> gives the two labels.</p>
+      <p>Let <var>X = {0,1,2}</var> and take <var>H</var> to be all eight maps from <var>X</var> to the two labels. With 0–1 loss, the CLT notes write <var>err<sub>D</sub>(h)</var> for population error and <var>err<sub>S</sub>(h)</var> for empirical error. In Lean, <code>Fin 3</code> indexes the inputs and <code>Bool</code> gives the two labels. <a href="../clt/pdf/lecture_2.pdf">CLT Lecture 2, the PAC model</a></p>
       <div class="code-block">
         <div class="code-caption"><span>FiniteProblem.lean</span><button type="button" data-copy="finite-code" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Lean definition of the finite hypothesis class"><code id="finite-code">import LearningTheory.Models.BinaryClassification.Basic
@@ -65,7 +65,7 @@ def finiteClass : Problem (Fin 3 → Bool) (Fin 3 × Bool) :=
       <p><code>binaryClassification</code> takes the prediction function and supplies 0–1 loss. The discrete measurable space on the three inputs is declared by the line with <code>⊤</code>.</p>
 
       <h3 id="linear-class">Linear classifiers in ℝ<sup><var>d</var></sup></h3>
-      <p>Now take <var>Z = ℝ<sup>d</sup> × {−1,+1}</var>. A weight vector <var>w</var> predicts <var>+1</var> if <var>⟨w,x⟩ &gt; 0</var> and <var>−1</var> otherwise. Take <var>W = {w : ‖w‖₂ ≤ 1}</var>. Positive scaling leaves predictions unchanged, so the unit ball gives representatives of the homogeneous linear classifiers. The loss is still 0–1.</p>
+      <p>Take <var>Z = ℝ<sup>d</sup> × {−1,+1}</var> and write <var>f<sub>w</sub>(x) = sgn(w · x)</var> for each <var>w ∈ ℝ<sup>d</sup></var>, with <var>sgn(0) = +1</var>. The loss is 0–1 and the weights range over all of <var>ℝ<sup>d</sup></var>, as in the definition used for Perceptron. <a href="../clt/pdf/lecture_6.pdf">CLT Lecture 6, linear classification</a></p>
       <div class="code-block">
         <div class="code-caption"><span>LinearProblem.lean</span><button type="button" data-copy="linear-code" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Lean definition of the linear classification problem"><code id="linear-code">import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -76,17 +76,17 @@ open LearningTheory
 open scoped RealInnerProductSpace
 
 abbrev E (d : ℕ) := EuclideanSpace ℝ (Fin d)
-abbrev UnitBall (d : ℕ) := {w : E d // ‖w‖ ≤ 1}
 
 noncomputable def linearClass (d : ℕ) :
-    Problem (UnitBall d) (E d × Bool) := by
+    Problem (E d) (E d × Bool) := by
   classical
-  exact binaryClassification (fun w x => decide (0 &lt; ⟪w.val, x⟫_ℝ))</code></pre>
+  exact binaryClassification (fun w x => decide (0 ≤ ⟪w, x⟫_ℝ))</code></pre>
       </div>
-      <p><code>EuclideanSpace</code> uses the Euclidean norm. An element of <code>UnitBall d</code> contains the vector and its norm condition. <code>w.val</code> gives the vector, and <code>Bool</code> encodes the labels <var>−1,+1</var>.</p>
+      <p><code>E d</code> is the Euclidean space <var>ℝ<sup>d</sup></var>. The test <code>0 ≤ ⟪w, x⟫_ℝ</code> returns <code>true</code> for label <var>+1</var>, including at a tie.</p>
 
       <h3 id="sco">Stochastic convex optimization</h3>
-      <p>Let both the feasible set <var>W</var> and the observation space <var>Z</var> be the Euclidean unit ball. As a concrete example take <var>ℓ(w,z) = ‖w−z‖₂/2</var>. This loss is convex and Lipschitz in <var>w</var> and lies in <var>[0,1]</var> on <var>W × Z</var>. The goal is to minimize expected loss over <var>W</var>.</p>
+      <p>In the SCO notes, <var>W</var> is the feasible set and <var>f(w,z)</var> is the loss for example <var>z</var>, convex in <var>w</var>. For an i.i.d. sample, the population and empirical objectives are <var>F(w) = 𝔼<sub>z∼D</sub>[f(w,z)]</var> and <var>F̂<sub>m</sub>(w) = (1/m) ∑<sub>i=1</sub><sup>m</sup> f(w,z<sub>i</sub>)</var>. The goal is to minimize <var>F</var> over <var>W</var>. <a href="../sco/pdf/lecture_5.pdf">SCO Lecture 5, uniform convergence</a></p>
+      <p>For the running example, take <var>W = Z = B(0,1)</var> and <var>f(w,z) = ‖w−z‖₂/2</var>. Each loss is <var>1/2</var>-Lipschitz in <var>w</var> and takes values in <var>[0,1]</var> on <var>W × Z</var>.</p>
       <div class="code-block">
         <div class="code-caption"><span>Turn a convex model into a learning problem</span><button type="button" data-copy="sco-code" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Lean constructor for a stochastic convex optimization problem"><code id="sco-code">import LearningTheory.Models.StochasticConvexOptimization.Basic
@@ -98,7 +98,7 @@ def scoProblem {E Z : Type}
     (M : ConvexModel E Z) : Problem (↥M.domain) Z :=
   M.toProblem</code></pre>
       </div>
-      <p>For the unit-ball example, supply a <code>ConvexModel</code> whose domain is <var>W</var> and whose loss is the distance loss above. Its fields record that the domain is nonempty and convex and that each sample loss is convex. The conversion uses the feasible points as hypotheses.</p>
+      <p>For the unit-ball example, supply a <code>ConvexModel</code> whose domain is <var>W</var> and whose loss is <var>f</var>. Its fields record that the domain is nonempty and convex and that <var>f(·,z)</var> is convex for each <var>z</var>. The conversion uses the feasible points as hypotheses.</p>
     </section>
 
     <section aria-labelledby="distributions">
@@ -108,7 +108,7 @@ def scoProblem {E Z : Type}
         <thead><tr><th scope="col">Problem</th><th scope="col">Example condition on <var>D</var></th></tr></thead>
         <tbody>
           <tr><th scope="row">Finite class</th><td>The input marginal is supported on at most two of the three inputs.</td></tr>
-          <tr><th scope="row">Linear classifiers</th><td><var>‖X‖₂ ≤ 1</var> almost surely. The labeling law can be arbitrary.</td></tr>
+          <tr><th scope="row">Linear classifiers</th><td><var>‖x‖₂ ≤ 1</var> almost surely for <var>(x,y)∼D</var>. To study the Perceptron guarantee in CLT Lecture 6, also fix <var>γ &gt; 0</var> and require some <var>‖w<sup>★</sup>‖₂ ≤ 1</var> with <var>y(w<sup>★</sup> · x) ≥ γ</var> almost surely.</td></tr>
           <tr><th scope="row">SCO</th><td><var>D</var> is supported on the ball of radius <var>1/2</var> within the observation space. The feasible set is the original unit ball.</td></tr>
         </tbody>
       </table>
@@ -121,11 +121,11 @@ def scoProblem {E Z : Type}
       <table class="guide-table">
         <thead><tr><th scope="col">Protocol</th><th scope="col">Recorded sample</th><th scope="col">Independent draws</th></tr></thead>
         <tbody>
-          <tr><th scope="row">i.i.d.</th><td>Draw <var>U<sub>1</sub>,…,U<sub>m</sub></var> independently from <var>D</var> and record them.</td><td><var>m</var> for <var>n = m</var> entries</td></tr>
-          <tr><th scope="row">Duplicated pairs</th><td>Draw the same way, then record <var>(U<sub>1</sub>,U<sub>1</sub>,…,U<sub>m</sub>,U<sub>m</sub>)</var>.</td><td><var>m</var> for <var>n = 2m</var> entries</td></tr>
+          <tr><th scope="row">i.i.d.</th><td>Draw <var>U<sub>1</sub>,…,U<sub>k</sub></var> independently from <var>D</var> and record them.</td><td><var>k</var> for <var>m = k</var> entries</td></tr>
+          <tr><th scope="row">Duplicated pairs</th><td>Draw the same way, then record <var>(U<sub>1</sub>,U<sub>1</sub>,…,U<sub>k</sub>,U<sub>k</sub>)</var>.</td><td><var>k</var> for <var>m = 2k</var> entries</td></tr>
         </tbody>
       </table>
-      <p>In the second protocol <var>Q<sub>D,2m</sub></var> is the law of the duplicated vector. The empirical loss averages the same <var>m</var> losses, each counted twice. That distinction between entries and independent draws applies to all three loss functions.</p>
+      <p>In the second protocol <var>Q<sub>D,2k</sub></var> is the law of the duplicated vector. The empirical loss averages the same <var>k</var> losses, each counted twice. That distinction between entries and independent draws applies to all three loss functions.</p>
       <p class="note"><strong>Interface status.</strong> The current library uses the i.i.d. product law. Custom sample laws are part of the design. Lecture 2 uses the original i.i.d. versions of the three problems.</p>
     </section>
 

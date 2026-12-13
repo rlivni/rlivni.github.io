@@ -30,24 +30,31 @@
   </nav>
 
   <main>
-    <p>Use the three problems from <a href="problem.html#examples">Lecture 1</a>: the eight binary hypotheses, linear classifiers in ℝ<sup><var>d</var></sup>, and stochastic convex optimization on the Euclidean unit ball. In each example here, <var>S∼D<sup>n</sup></var> is i.i.d. Each guarantee specifies a set of training samples and a lower bound on the probability of drawing a sample in that set.</p>
+    <p>We use the three problems from <a href="problem.html#examples">Lecture 1</a>. They are the eight binary hypotheses, linear classifiers in ℝ<sup><var>d</var></sup>, and stochastic convex optimization on the Euclidean unit ball. In each example here, <var>S∼D<sup>m</sup></var> is i.i.d. Each guarantee specifies an event and a lower bound on its probability.</p>
 
     <section aria-labelledby="rate">
       <h2 id="rate">What a rate specifies</h2>
-      <p>Fix <var>D</var>, sample size <var>n</var>, accuracy <var>ε</var>, and failure probability <var>δ</var>. Write <var>s ∈ Z<sup>n</sup></var> for one possible training sample and <var>S∼Q<sub>D,n</sub></var> for the random sample. The guarantee specifies a set <var>E(D,n,ε,δ) ⊆ Z<sup>n</sup></var> containing exactly the samples that satisfy its condition.</p>
-      <div class="formula">For every <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and positive <var>n ≥ N(ε,δ)</var>:<br>
-        <var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[S ∈ E(D,n,ε,δ)] ≥ 1 − δ</var>.
-      </div>
-      <p>The probability is over the draw of the entire sample. The Lean definitions use <code>failureProb</code> to bound the outer probability of <var>{s : s ∉ E(D,n,ε,δ)}</var> by <var>δ</var>. For measurable events this is equivalent to the displayed inequality.</p>
+      <p>Fix <var>D</var>, sample size <var>m</var>, accuracy <var>ε</var>, and failure probability <var>δ</var>. Write <var>s ∈ Z<sup>m</sup></var> for one possible training sample and <var>S∼Q<sub>D,m</sub></var> for the random sample. The guarantee specifies a set <var>E(D,m,ε,δ) ⊆ Z<sup>m</sup></var> containing exactly the samples that satisfy its condition.</p>
+      <p>For every <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and positive <var>m ≥ N(ε,δ)</var>, require</p>
+      <div class="formula"><var>ℙ<sub>S∼Q<sub>D,m</sub></sub>[S ∈ E(D,m,ε,δ)] ≥ 1 − δ</var>.</div>
+      <p>The probability is over the draw of the entire sample. The Lean definitions use <code>failureProb</code> to bound the outer probability of <var>{s : s ∉ E(D,m,ε,δ)}</var> by <var>δ</var>. For measurable events this is equivalent to the displayed inequality.</p>
       <p>In Lean, <code>Rate</code> is the type <code>ℝ → ℝ → ℕ</code>. For an indexed family, the rate can also take a parameter before <var>ε,δ</var>. For instance, use <var>N<sub>d</sub>(ε,δ)</var> for linear classifiers or SCO in dimension <var>d</var>.</p>
     </section>
 
     <section aria-labelledby="uniform">
       <h2 id="uniform">1. Uniform convergence</h2>
-      <p>Write <var>Δ<sub>D,s</sub>(h) = R<sub>D</sub>(h) − R̂<sub>s</sub>(h)</var>. For the one-sided upper-gap guarantee, define the event by</p>
-      <div class="formula"><var>E<sub>UC</sub>(D,n,ε)</var> = { <var>s ∈ Z<sup>n</sup></var> : <var>∀ h ∈ H, Δ<sub>D,s</sub>(h) ≤ ε</var> }.</div>
-      <p>The rate requires <var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[S ∈ E<sub>UC</sub>(D,n,ε)] ≥ 1 − δ</var> for the parameters above.</p>
-      <p>The hypothesis quantifier ranges over all eight classifiers in the finite problem, all linear classifiers in the second problem, and all feasible <var>w</var> in SCO. To define the two-sided version, use <var>|Δ<sub>D,S</sub>(h)| ≤ ε</var> inside the same event. The current Lean library calls its two-sided property <code>uniformConvergence</code>.</p>
+      <p>Write <var>Δ<sub>D,s</sub>(h) = L<sub>D</sub>(h) − L<sub>s</sub>(h)</var>. For the one-sided bound on this gap, define the event by</p>
+      <div class="formula"><var>E<sub>UC</sub>(D,m,ε)</var> = { <var>s ∈ Z<sup>m</sup></var> : <var>∀ h ∈ H, Δ<sub>D,s</sub>(h) ≤ ε</var> }.</div>
+      <p>The rate requires <var>ℙ<sub>S∼Q<sub>D,m</sub></sub>[S ∈ E<sub>UC</sub>(D,m,ε)] ≥ 1 − δ</var> for the parameters above.</p>
+      <table class="guide-table">
+        <thead><tr><th scope="col">Problem</th><th scope="col">Gap in course notation</th><th scope="col">Quantified over</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Finite class</th><td><var>err<sub>D</sub>(h) − err<sub>S</sub>(h)</var></td><td>All eight hypotheses</td></tr>
+          <tr><th scope="row">Linear classifiers</th><td><var>err<sub>D</sub>(f<sub>w</sub>) − err<sub>S</sub>(f<sub>w</sub>)</var></td><td>All <var>w ∈ ℝ<sup>d</sup></var></td></tr>
+          <tr><th scope="row">SCO</th><td><var>F(w) − F̂<sub>m</sub>(w)</var></td><td>All <var>w ∈ W</var></td></tr>
+        </tbody>
+      </table>
+      <p>In the two-sided definitions from the notes, the event requires <var>|err<sub>S</sub>(h)−err<sub>D</sub>(h)| &lt; ε</var> for all <var>h</var> in CLT and <var>|F̂<sub>m</sub>(w)−F(w)| ≤ ε</var> for all <var>w ∈ W</var> in SCO. The current Lean library calls its two-sided property <code>uniformConvergence</code>. <a href="../clt/pdf/lecture_2.pdf">CLT, Definition 2.3</a> · <a href="../sco/pdf/lecture_5.pdf">SCO, Definition 5.5</a></p>
 
       <div class="code-block">
         <div class="code-caption"><span>A two-sided rate statement for the finite class</span><button type="button" data-copy="uc-code" hidden>Copy Lean</button></div>
@@ -62,29 +69,29 @@ def FiniteUniformRate (N : LearningTheory.Rate) : Prop :=
 
     <section aria-labelledby="margin">
       <h2 id="margin">2. State the margin rate</h2>
-      <p>Supply a rule <var>ρ<sub>n</sub> : Z<sup>n</sup> × H → ℝ</var> and a rate <var>N(γ,ε,δ)</var>. The rule tells us the score of a hypothesis on a given sample. A fixed score is the case <var>ρ<sub>n</sub>(S,h) = ρ(h)</var>. The cutoff <var>γ</var> decides which hypotheses the rate covers.</p>
+      <p>Supply a rule <var>ρ<sub>m</sub> : Z<sup>m</sup> × H → ℝ</var> and a rate <var>N(γ,ε,δ)</var>. The rule tells us the score of a hypothesis on a given sample. A fixed score is the case <var>ρ<sub>m</sub>(S,h) = ρ(h)</var>. The cutoff <var>γ</var> decides which hypotheses the rate covers.</p>
 
       <h3>The full statement</h3>
-      <p>For fixed <var>D,n,ε,δ</var>, define the event by the following membership condition.</p>
+      <p>For fixed <var>D,m,ε,δ</var>, define the event by the following membership condition.</p>
       <div class="formula">
-        <var>s ∈ E<sub>margin</sub>(D,n,ε,δ)</var> if and only if
+        <var>s ∈ E<sub>margin</sub>(D,m,ε,δ)</var> if and only if
         <div class="formula-event">
           for every <var>γ &gt; 0</var> and every <var>h ∈ H</var>,<br>
-          if <var>n ≥ N(γ,ε,δ)</var> and <var>ρ<sub>n</sub>(s,h) &gt; γ</var>, then <var>Δ<sub>D,s</sub>(h) ≤ ε</var>.
+          if <var>m ≥ N(γ,ε,δ)</var> and <var>ρ<sub>m</sub>(s,h) &gt; γ</var>, then <var>Δ<sub>D,s</sub>(h) ≤ ε</var>.
         </div>
       </div>
-      <p>For <strong>every</strong> <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and integer <var>n ≥ 1</var>, require</p>
-      <div class="formula"><var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[S ∈ E<sub>margin</sub>(D,n,ε,δ)] ≥ 1 − δ</var>.</div>
+      <p>For <strong>every</strong> <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and integer <var>m ≥ 1</var>, require</p>
+      <div class="formula"><var>ℙ<sub>S∼Q<sub>D,m</sub></sub>[S ∈ E<sub>margin</sub>(D,m,ε,δ)] ≥ 1 − δ</var>.</div>
       <p>A sample lies outside <var>E<sub>margin</sub></var> precisely when some pair <var>(γ,h)</var> meets both conditions and has <var>Δ<sub>D,s</sub>(h) &gt; ε</var>. Membership requires the implication for all pairs simultaneously, so you can choose the hypothesis and cutoff after observing the training sample. For a two-sided margin rate, use <var>|Δ<sub>D,s</sub>(h)| ≤ ε</var> in the conclusion.</p>
 
       <h3>A fixed score for the finite class</h3>
-      <p>Give the two constant classifiers score <var>1/4</var> and the other six score <var>1/12</var>. At <var>γ = 1/8</var> and <var>n ≥ N(1/8,ε,δ)</var>, the gap inequality must hold for both constant classifiers. At a cutoff below <var>1/12</var>, all eight qualify. The same rate statement describes both cutoffs.</p>
+      <p>Give the two constant classifiers score <var>1/4</var> and the other six score <var>1/12</var>. At <var>γ = 1/8</var> and <var>m ≥ N(1/8,ε,δ)</var>, the gap inequality must hold for both constant classifiers. At a cutoff below <var>1/12</var>, all eight qualify. The same rate statement describes both cutoffs.</p>
 
       <h3 id="sample-score">Scores that depend on the training sample</h3>
-      <p><strong>Linear classifiers.</strong> For positive <var>n</var>, a score can be the minimum signed training margin:</p>
-      <div class="formula"><var>ρ<sub>n</sub>(S,w) = min<sub>1≤i≤n</sub> y<sub>i</sub>⟨w,x<sub>i</sub>⟩</var>.</div>
-      <p>Now a weight can qualify on one sample and fail to qualify on another. When the score exceeds a positive cutoff, all training examples are correctly classified. In that case the conclusion of the upper-gap statement is <var>R<sub>D</sub>(h<sub>w</sub>) ≤ ε</var>.</p>
-      <p><strong>SCO.</strong> As another example, take <var>ρ<sub>n</sub>(S,w)</var> to be one minus the sample variance of <var>ℓ(w,z<sub>i</sub>)</var>, using divisor <var>n</var>. A high score then means the losses at that decision vary little on <var>S</var>. This specifies what the eligibility condition means. The margin-rate statement still requires the gap inequality on the joint event above.</p>
+      <p><strong>Linear classifiers.</strong> For <var>w ≠ 0</var>, write <var>a<sub>w</sub>(x,y) = y(w · x)/‖w‖₂</var> for the signed margin of the normalized weight. Set <var>a<sub>0</sub>(x,y) = 0</var>. Use the minimum geometric margin on the training sample as the score.</p>
+      <div class="formula"><var>ρ<sub>m</sub>(S,w) = min<sub>1≤i≤m</sub> a<sub>w</sub>(x<sub>i</sub>,y<sub>i</sub>)</var>.</div>
+      <p>Positive rescaling of <var>w</var> preserves both predictions and the score. The same <var>w</var> can meet the cutoff on one training sample and miss it on another. If <var>ρ<sub>m</sub>(S,w) &gt; γ &gt; 0</var>, the training error is zero, so the gap inequality reads <var>err<sub>D</sub>(f<sub>w</sub>) ≤ ε</var>.</p>
+      <p><strong>SCO.</strong> Another sample-dependent score is one minus the empirical variance of the losses <var>f(w,z<sub>i</sub>)</var>, with divisor <var>m</var>. A high score means the losses at <var>w</var> vary little on <var>S</var>. To define a rate for this score, use <var>F(w)−F̂<sub>m</sub>(w)</var> in the joint event above.</p>
 
       <div class="code-block">
         <div class="code-caption"><span>Lean definition with a sample-dependent score</span><button type="button" data-copy="margin-code" hidden>Copy Lean</button></div>
@@ -94,26 +101,26 @@ open LearningTheory MeasureTheory
 
 def scoreMarginRate {H Z : Type} [MeasurableSpace Z]
     (P : Problem H Z)
-    (ρ : (n : ℕ) → Sample Z n → H → ℝ)
+    (ρ : (m : ℕ) → Sample Z m → H → ℝ)
     (N : ℝ → Rate) : Prop :=
   ∀ ε δ : ℝ, 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
-    ∀ n : ℕ, 0 &lt; n → ∀ D, Admissible P D →
-      failureProb D (fun s : Sample Z n =>
-        ∀ γ : ℝ, 0 &lt; γ → N γ ε δ ≤ n →
-          ∀ h : H, γ &lt; ρ n s h →
+    ∀ m : ℕ, 0 &lt; m → ∀ D, Admissible P D →
+      failureProb D (fun s : Sample Z m =>
+        ∀ γ : ℝ, 0 &lt; γ → N γ ε δ ≤ m →
+          ∀ h : H, γ &lt; ρ m s h →
             populationRisk P D h ≤ empiricalRisk P s h + ε) ≤
         ENNReal.ofReal δ</code></pre>
       </div>
-      <p>The function beginning at <code>fun s =&gt;</code> is the membership predicate of <var>E<sub>margin</sub></var>. The term <code>ρ n s h</code> computes the score on that very sample. For a fixed score <code>q : H → ℝ</code>, pass <code>fun _ _ h =&gt; q h</code> to the same definition.</p>
+      <p>The function beginning at <code>fun s =&gt;</code> is the membership predicate of <var>E<sub>margin</sub></var>. The term <code>ρ m s h</code> computes the score on that very sample. For a fixed score <code>q : H → ℝ</code>, pass <code>fun _ _ h =&gt; q h</code> to the same definition.</p>
 
       <h3>A separate formulation using empirical margin loss</h3>
-      <p>For linear weights <var>w ∈ W</var>, the minimum is sensitive to a single training point. Another standard formulation uses the fraction of points whose signed margin is at most <var>γ</var>:</p>
-      <div class="formula"><var>R̂<sub>γ,S</sub>(w) = (1/n) ∑<sub>i=1</sub><sup>n</sup> 𝟙{ y<sub>i</sub>⟨w,x<sub>i</sub>⟩ ≤ γ }</var>.</div>
-      <p>For every admissible <var>D</var> and valid <var>ε,δ,n</var>, the empirical margin-loss statement is</p>
+      <p>The minimum is sensitive to a single training point. Another formulation uses the fraction of points whose signed margin is at most <var>γ</var>.</p>
+      <div class="formula"><var>err<sub>γ,S</sub>(w) = (1/m) ∑<sub>i=1</sub><sup>m</sup> 𝟙{ a<sub>w</sub>(x<sub>i</sub>,y<sub>i</sub>) ≤ γ }</var>.</div>
+      <p>For every admissible <var>D</var> and valid <var>ε,δ,m</var>, the empirical margin-loss statement is</p>
       <div class="formula">
-        <var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[</var>
-        <div class="formula-event">for every <var>γ &gt; 0</var> and <var>w ∈ W</var>,<br>
-          if <var>n ≥ N(γ,ε,δ)</var>, then <var>R<sub>D</sub>(h<sub>w</sub>) ≤ R̂<sub>γ,S</sub>(w) + ε</var></div>
+        <var>ℙ<sub>S∼Q<sub>D,m</sub></sub>[</var>
+        <div class="formula-event">for every <var>γ &gt; 0</var> and <var>w ∈ ℝ<sup>d</sup></var>,<br>
+          if <var>m ≥ N(γ,ε,δ)</var>, then <var>err<sub>D</sub>(f<sub>w</sub>) ≤ err<sub>γ,S</sub>(w) + ε</var></div>
         <var>] ≥ 1 − δ</var>.
       </div>
       <p>In this statement <var>γ</var> sets the empirical loss in the comparison. If the minimum signed margin exceeds <var>γ</var>, that empirical margin loss and the ordinary training error are both zero. The statement then gives the upper-gap conclusion for that pair.</p>
@@ -121,18 +128,28 @@ def scoreMarginRate {H Z : Type} [MeasurableSpace Z]
 
     <section aria-labelledby="algorithm">
       <h2 id="algorithm">3. A rate for a named algorithm</h2>
-      <p>Fix a learner <var>A</var>. An algorithm-specific gap statement uses the event <var>Δ<sub>D,S</sub>(A(S)) ≤ ε</var>. An algorithm-specific learning statement uses population excess risk.</p>
-      <div class="formula"><var>ℙ<sub>S∼Q<sub>D,n</sub></sub>[ R<sub>D</sub>(A(S)) − inf<sub>h∈H</sub> R<sub>D</sub>(h) ≤ ε ] ≥ 1 − δ</var>.</div>
-      <p>In both cases the event is required for every admissible <var>D</var> at every positive size <var>n ≥ N(ε,δ)</var>. To make the statement precise, name the algorithm and specify its output.</p>
+      <p>Fix a learner <var>A</var>. An algorithm-specific gap statement uses the event <var>Δ<sub>D,S</sub>(A(S)) ≤ ε</var>. The SCO notes use <em>learning with high probability</em> for a guarantee on population excess loss.</p>
+      <div class="formula"><var>ℙ<sub>S∼Q<sub>D,m</sub></sub>[ L<sub>D</sub>(A(S)) − inf<sub>h∈H</sub> L<sub>D</sub>(h) ≤ ε ] ≥ 1 − δ</var>.</div>
+      <p>In both cases the event is required for every admissible <var>D</var> at every positive size <var>m ≥ N(ε,δ)</var>. To make the statement precise, name the algorithm and specify its output.</p>
 
       <table class="guide-table">
         <thead><tr><th scope="col">Problem</th><th scope="col">Learner in the statement</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Finite class</th><td>Empirical risk minimization, with ties broken by the lexicographic order of the eight truth tables.</td></tr>
-          <tr><th scope="row">Linear classifiers</th><td>Start at zero. Make one pass, update by <var>y<sub>i</sub>x<sub>i</sub></var> when the signed margin is nonpositive, project onto the unit ball after each update, and return the final classifier.</td></tr>
-          <tr><th scope="row">SCO</th><td>Averaged projected SGD from zero, with one observation per update, step size <var>1/√n</var>, and the average of the pre-update decisions as output. For the distance loss, use the subgradient zero at <var>w = z</var> and <var>(w−z)/(2‖w−z‖₂)</var> elsewhere.</td></tr>
+          <tr><th scope="row">Finite class</th><td>Empirical risk minimization (ERM) minimizes <var>err<sub>S</sub>(h)</var>, breaking ties by the lexicographic order of the eight truth tables.</td></tr>
+          <tr><th scope="row">Linear classifiers</th><td>One pass of Perceptron through the labeled sample, returning the classifier given by the final weight <var>w<sub>m</sub></var>.</td></tr>
+          <tr><th scope="row">SCO</th><td>Projected SGD with one fresh example per iteration, returning the average <var>w̄<sub>T</sub></var> of the iterates used to query subgradients.</td></tr>
         </tbody>
       </table>
+
+      <h3>Perceptron in CLT</h3>
+      <p>Start from <var>w<sub>0</sub> = 0</var>. For <var>i = 1,…,m</var>, predict <var>ŷ<sub>i</sub> = sgn(w<sub>i−1</sub> · x<sub>i</sub>)</var> and update</p>
+      <div class="formula"><var>w<sub>i</sub> = w<sub>i−1</sub> + ½(y<sub>i</sub>−ŷ<sub>i</sub>)x<sub>i</sub></var>.</div>
+      <p>A mistake adds <var>y<sub>i</sub>x<sub>i</sub></var> to the current weight. A correct prediction leaves the weight unchanged. The statistical statement in the notes bounds the population error of the classifier given by <var>w<sub>T</sub></var>, with <var>T</var> uniform on <var>{0,…,m−1}</var> and independent of <var>S</var>. It takes probability over <var>(S,T)</var> and uses the <a href="problem.html#distributions">distributional margin assumption</a>. <a href="../clt/pdf/lecture_6.pdf">CLT Lecture 6, Algorithm 1 and Theorem 6.2</a></p>
+
+      <h3>Projected SGD in SCO</h3>
+      <p>Let <var>Π<sub>W</sub></var> denote Euclidean projection onto <var>W</var>. Start at <var>w<sub>1</sub> = Π<sub>W</sub>(0)</var>. At step <var>t</var>, use the fresh example <var>z<sub>t</sub></var> to obtain <var>g<sub>t</sub> ∈ ∂f(·,z<sub>t</sub>)(w<sub>t</sub>)</var> and set</p>
+      <div class="formula"><var>w<sub>t+1</sub> = Π<sub>W</sub>(w<sub>t</sub>−η<sub>t</sub>g<sub>t</sub>)</var>, with output <var>w̄<sub>T</sub> = (1/T) ∑<sub>t=1</sub><sup>T</sup> w<sub>t</sub></var>.</div>
+      <p>For a single pass through the sample, <var>T = m</var>. Specify the step-size schedule <var>η<sub>t</sub></var> as part of the learner. Taking <var>η<sub>t</sub> = η</var> for every step gives the constant-step version. In the distance-loss example, choose <var>g<sub>t</sub> = 0</var> when <var>w<sub>t</sub> = z<sub>t</sub></var> and <var>g<sub>t</sub> = (w<sub>t</sub>−z<sub>t</sub>)/(2‖w<sub>t</sub>−z<sub>t</sub>‖₂)</var> otherwise. <a href="../sco/pdf/lecture_9.pdf">SCO Lecture 9, Algorithm 1</a></p>
 
       <div class="code-block">
         <div class="code-caption"><span>Lean definition of a rate for a named learner</span><button type="button" data-copy="algorithm-code" hidden>Copy Lean</button></div>
@@ -143,10 +160,10 @@ open LearningTheory
 def namedLearningRate {H Z : Type} [MeasurableSpace Z]
     (P : Problem H Z) (A : Learner H Z) (N : Rate) : Prop :=
   ∀ ε δ : ℝ, 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
-    ∀ n : ℕ, 0 &lt; n → N ε δ ≤ n →
-      (learnability P).holds A ε δ n</code></pre>
+    ∀ m : ℕ, 0 &lt; m → N ε δ ≤ m →
+      (learnability P).holds A ε δ m</code></pre>
       </div>
-      <p>The input <code>A</code> fixes the learner before accuracy, confidence, and sample size are quantified. In the SCO example, the benchmark in the event is the minimum population loss over the ball.</p>
+      <p>The input <code>A</code> fixes a deterministic learner, such as Perceptron with output determined by <var>w<sub>m</sub></var> or SGD with a fixed step-size schedule and subgradient rule. For SGD, the event in this definition is <var>F(w̄<sub>T</sub>) − inf<sub>w∈W</sub> F(w) ≤ ε</var>. The corresponding gap event is <var>F(w̄<sub>T</sub>) − F̂<sub>m</sub>(w̄<sub>T</sub>) ≤ ε</var>.</p>
     </section>
 
     <div class="guide-next">
