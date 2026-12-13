@@ -35,7 +35,7 @@
     <p>Suppose Chat gives us <code>eight_absolute</code>. We want to know whether it proves our two-sided statement for arbitrary joint laws. We can check that without reading the whole proof of Hoeffding’s inequality.</p>
     <section aria-labelledby="check">
       <h2 id="check">1. Specify the type we expect</h2>
-      <p>Here is the complete <a href="https://github.com/rlivni/learning_theory/blob/eed3fd66e1c83bf18a26a44cd2524282eab197fe/lectures/verify/CheckEight.lean">CheckEight.lean</a>. The library already includes the proofs. For a new theorem, Chat’s proof file would also appear in the imports.</p>
+      <p>Here is the complete <a href="https://github.com/rlivni/learning_theory/blob/c9ef30b2038e202261f18b611d9adb43c64c2786/lectures/verify/CheckEight.lean">CheckEight.lean</a>. The library already includes the proofs. For a new theorem, Chat’s proof file would also appear in the imports.</p>
       <div class="code-block">
         <div class="code-caption"><span>CheckEight.lean</span><button type="button" data-copy="CheckEight" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="CheckEight.lean"><code id="CheckEight">import LearningTheory.Standard
@@ -51,12 +51,12 @@ open LearningTheory
     </section>
     <section aria-labelledby="run">
       <h2 id="run">2. Run the file</h2>
-      <p>The <a href="https://github.com/rlivni/learning_theory/tree/eed3fd66e1c83bf18a26a44cd2524282eab197fe/lectures">worked examples</a> are in a branch based on <a href="https://github.com/rlivni/learning_theory/tree/eb56fa33168f411e37e406e9941c14a072d4070e">the version used in these lectures</a>. With Git and <a href="https://lean-lang.org/install/">Elan</a> installed, these commands fetch the examples, build the required modules and check the file. Elan reads <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/lean-toolchain">lean-toolchain</a> to select Lean 4.36.0. Lake, Lean’s build tool, uses <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/lake-manifest.json">the recorded dependency versions</a>.</p>
+      <p>The <a href="https://github.com/rlivni/learning_theory/tree/c9ef30b2038e202261f18b611d9adb43c64c2786/lectures">worked examples</a> are part of <a href="https://github.com/rlivni/learning_theory/tree/c9ef30b2038e202261f18b611d9adb43c64c2786">the version used in these lectures</a>. With Git and <a href="https://lean-lang.org/install/">Elan</a> installed, these commands fetch the examples, build the required modules and check the file. Elan reads <a href="https://github.com/rlivni/learning_theory/blob/c9ef30b2038e202261f18b611d9adb43c64c2786/lean-toolchain">lean-toolchain</a> to select Lean 4.36.0. Lake, Lean’s build tool, uses <a href="https://github.com/rlivni/learning_theory/blob/c9ef30b2038e202261f18b611d9adb43c64c2786/lake-manifest.json">the recorded dependency versions</a>.</p>
       <div class="code-block">
         <div class="code-caption"><span>Terminal · from a fresh directory</span><button type="button" data-copy="run-eight" hidden>Copy commands</button></div>
-        <pre tabindex="0" aria-label="Terminal · from a fresh directory"><code id="run-eight" data-shell>git clone --branch lecture-examples https://github.com/rlivni/learning_theory.git
+        <pre tabindex="0" aria-label="Terminal · from a fresh directory"><code id="run-eight" data-shell>git clone https://github.com/rlivni/learning_theory.git
 cd learning_theory
-git checkout --detach eed3fd66e1c83bf18a26a44cd2524282eab197fe
+git checkout --detach c9ef30b2038e202261f18b611d9adb43c64c2786
 lake exe cache get
 lake build LearningTheory.Standard
 lake env lean lectures/verify/CheckEight.lean</code></pre>
@@ -73,7 +73,7 @@ eight_absolute : finiteClass.HasRate N8 true
     </section>
     <section aria-labelledby="reject">
       <h2 id="reject">3. Try to pass off a one-sided proof as two-sided</h2>
-      <p>Keep the rate <code>N8Upper</code> fixed. Change just the required conclusion to two-sided. The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/tests/audit.sh">audit script</a> runs the following file as a deliberate test.</p>
+      <p>Keep the rate <code>N8Upper</code> fixed. Change just the required conclusion to two-sided. The <a href="https://github.com/rlivni/learning_theory/blob/c9ef30b2038e202261f18b611d9adb43c64c2786/tests/audit.sh">audit script</a> runs the following file as a deliberate test.</p>
       <div class="code-block">
         <div class="code-caption"><span>Reject.lean · expected to fail</span><button type="button" data-copy="reject-eight" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Reject.lean · expected to fail"><code id="reject-eight" data-reject>import LearningTheory
@@ -100,8 +100,8 @@ but is expected to have type
 open LearningTheory
 
 #check (eight_adaptive :
-  finiteClass.HasSMarginRate (consistentScore finiteClass)
-    (fun _ _ =&gt; finiteAdaptiveRate 8))
+  finiteClass.HasRate (fun _ _ =&gt; finiteAdaptiveRate 8)
+    (sampleScore := consistentScore finiteClass))
 #check (eight_realizable :
   (allERM finiteClass.realizable).HasRate (finiteConsistentRate 8))
 #check (eight_absolute.allERM_learning :
@@ -114,9 +114,9 @@ open LearningTheory
       <ul>
         <li><code>eight_adaptive</code> retains every joint law. A single event covers both values of the training score. <code>eight_realizable</code> requires a zero-error classifier under the population law and controls every ERM.</li>
         <li><code>eight_absolute.allERM_learning</code> keeps arbitrary label noise and changes the tolerance in the uniform rate to <code>ε / 2</code>.</li>
-        <li>Expand <code>fixedThresholdClaim</code> and <code>perceptronLearningClaim</code> in the <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Models/Linear.lean">linear model</a>. The former needs a simultaneous surrogate bound in the displayed implication. The latter concerns the random iterate under population separation.</li>
+        <li>Expand <code>fixedThresholdClaim</code> and <code>perceptronLearningClaim</code> in the <a href="https://github.com/rlivni/learning_theory/blob/c9ef30b2038e202261f18b611d9adb43c64c2786/LearningTheory/Models/Linear.lean">linear model</a>. The former needs a simultaneous surrogate bound in the displayed implication. The latter concerns the random iterate under population separation.</li>
       </ul>
-      <p>From the project directory the following also runs the full <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/tests/Audit.lean">library checks</a>. This larger build uses Python 3 and downloads the data for the separate MNIST example. The first check on eight hypotheses needs only the standard modules.</p>
+      <p>From the project directory the following also runs the full <a href="https://github.com/rlivni/learning_theory/blob/c9ef30b2038e202261f18b611d9adb43c64c2786/tests/Audit.lean">library checks</a>. This larger build uses Python 3 and downloads the data for the separate MNIST example. The first check on eight hypotheses needs only the standard modules.</p>
       <div class="code-block">
         <div class="code-caption"><span>Terminal · from learning_theory</span><button type="button" data-copy="full-check" hidden>Copy commands</button></div>
         <pre tabindex="0" aria-label="Terminal · from learning_theory"><code id="full-check" data-shell>lake build
@@ -127,7 +127,7 @@ bash tests/audit.sh</code></pre>
     </section>
     <section aria-labelledby="sgd">
       <h2 id="sgd">5. Check that the SGD theorem applies to our learner</h2>
-      <p>A theorem in another library may use a different sampling rule or return a different iterate. The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/adapters/last-iterate/CheckSCOLastIterate.lean">adapter checks</a> examine the projected step, identify the whole run and identify its output. They then check the learning statements. The following commands build the separate package and check the exact application from <a href="proof.html#sgd-proof">Lecture 3</a>.</p>
+      <p>A theorem in another library may use a different sampling rule or return a different iterate. The <a href="https://github.com/rlivni/learning_theory/blob/c9ef30b2038e202261f18b611d9adb43c64c2786/adapters/last-iterate/CheckSCOLastIterate.lean">adapter checks</a> examine the projected step, identify the whole run and identify its output. They then check the learning statements. The following commands build the separate package and check the exact application from <a href="proof.html#sgd-proof">Lecture 3</a>.</p>
       <div class="code-block">
         <div class="code-caption"><span>Terminal · from learning_theory</span><button type="button" data-copy="run-adapter" hidden>Copy commands</button></div>
         <pre tabindex="0" aria-label="Terminal · from learning_theory"><code id="run-adapter" data-shell>cd adapters/last-iterate
@@ -155,7 +155,7 @@ lake env lean lectures/sgd_code.lean</code></pre>
   </main>
 
   <footer>
-    <a href="./">Guide home</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/eb56fa33168f411e37e406e9941c14a072d4070e">Lean source</a>
+    <a href="./">Guide home</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/c9ef30b2038e202261f18b611d9adb43c64c2786">Lean source</a>
   </footer>
 </body>
 </html>
