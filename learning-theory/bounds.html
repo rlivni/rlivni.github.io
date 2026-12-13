@@ -368,7 +368,15 @@ def upperGap (A : EightLearner) : Prop :=
 def absoluteGap (A : EightLearner) : Prop :=
   finiteClass.HasGeneralizationRate A N8 (twoSided := true)</code></pre>
       </div>
-      <p>At <var>ε = 0.1</var> and <var>δ = 0.05</var>, the thresholds are <strong>254</strong> examples for the upper gap and <strong>289</strong> for the absolute gap. These bounds apply to any learner returning one of the eight hypotheses. The ERM property will matter when we ask whether the learner competes with the best hypothesis.</p>
+      <p>At <var>ε = 0.1</var> and <var>δ = 0.05</var>, the thresholds are <strong>254</strong> examples for the upper gap and <strong>289</strong> for the absolute gap. These bounds apply to any learner returning one of the eight hypotheses.</p>
+
+      <h3 id="optimization">How well does the algorithm optimize?</h3>
+      <p>Now compare the output with the best hypothesis on the training sample. The <em>optimization rate</em> <var>M(ε,δ)</var> counts how many examples suffice for the empirical loss of the output to be within <var>ε</var> of the empirical optimum. For every admissible <var>D</var> and every positive <var>m ≥ M(ε,δ)</var>, <code>P.HasOptimizationRate A M</code> requires</p>
+      <div class="formula">
+        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ L<sub>S</sub>(h<sub>S</sub>)</var>
+        <var>≤ inf<sub>h∈H</sub> L<sub>S</sub>(h) + ε ]</var> <var>≥ 1 − δ</var>.
+      </div>
+      <p>Our ERM chooses a minimizer among the eight hypotheses on every sample. Its optimization error is zero, so <code>fun _ _ =&gt; 0</code> is a valid optimization rate. The generalization bound still depends on the sample size.</p>
 
       <h3 id="learning">Does the algorithm learn?</h3>
       <p>Now change the comparison. How many examples suffice for the population loss of <var>h<sub>S</sub></var> to be within <var>ε</var> of the optimum? We call this a <em>learning rate</em>. The statement <code>P.HasLearningRate A N</code> requires, for every positive <var>m ≥ N(ε,δ)</var> and the same choices of <var>D, ε, δ</var>,</p>
@@ -381,7 +389,7 @@ def absoluteGap (A : EightLearner) : Prop :=
         <thead><tr><th scope="col">Statement for the same learner</th><th scope="col">Quantity bounded by ε</th></tr></thead>
         <tbody>
           <tr><td><code>P.HasGeneralizationRate A G</code></td><td><var>L<sub>D</sub>(h<sub>S</sub>) − L<sub>S</sub>(h<sub>S</sub>)</var></td></tr>
-          <tr><td><code>P.HasApproxERMRate A M</code></td><td><var>L<sub>S</sub>(h<sub>S</sub>) − inf<sub>h</sub> L<sub>S</sub>(h)</var></td></tr>
+          <tr><td><code>P.HasOptimizationRate A M</code></td><td><var>L<sub>S</sub>(h<sub>S</sub>) − inf<sub>h</sub> L<sub>S</sub>(h)</var></td></tr>
           <tr><td><code>P.HasLearningRate A N</code></td><td><var>L<sub>D</sub>(h<sub>S</sub>) − inf<sub>h</sub> L<sub>D</sub>(h)</var></td></tr>
         </tbody>
       </table>

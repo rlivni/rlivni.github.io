@@ -165,11 +165,11 @@ open LearningTheory
 theorem learningFromThreeRates
     {H Z : Type} [MeasurableSpace Z]
     {P : Problem H Z} {A : Learner H Z} {M G C : Rate}
-    (hm : P.HasApproxERMRate A M)
+    (hm : P.HasOptimizationRate A M)
     (hg : P.HasGeneralizationRate A G)
     (hc : P.HasComparatorRate C) :
     P.HasLearningRate A (combinedLearningRate M G C) :=
-  learningRate_of_approxERM_generalization hm hg hc</code></pre>
+  learningRate_of_optimization_generalization hm hg hc</code></pre>
       </div>
       <p>For the finite-class example, an exact ERM has <var>α = 0</var>. The two-sided uniform event from Section 3 controls the output and the comparator together. We can therefore use the sharper rate <var>N<sub>8</sub>(ε/2,δ)</var> without splitting the failure probability.</p>
       <details>
