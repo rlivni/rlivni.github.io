@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lecture 2 · Define a generalization bound — Learning Theory in Lean</title>
-  <meta name="description" content="Define uniform-convergence, fixed and sample-dependent margin, and algorithm-specific rates for finite classes, linear classifiers, and SCO.">
+  <meta name="description" content="Define uniform convergence for a finite class, geometric margin rates for linear classifiers, and rates for named learners.">
   <link rel="canonical" href="https://rlivni.github.io/learning-theory/bounds.html">
   <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
   <link rel="stylesheet" href="guide.css">
@@ -24,8 +24,7 @@
   <nav class="contents guide-contents" aria-label="In this lecture">
     <a href="#rate">One rate</a>
     <a href="#uniform">Uniform convergence</a>
-    <a href="#margin">One rate per cutoff</a>
-    <a href="#sample-score">Sample-dependent scores</a>
+    <a href="#margin">Linear margins</a>
     <a href="#algorithm">Rates for a learner</a>
   </nav>
 
@@ -76,45 +75,39 @@ def FiniteUniformRate (N : LearningTheory.Rate) : Prop :=
     </section>
 
     <section aria-labelledby="margin">
-      <h2 id="margin">Give one rate per cutoff</h2>
-      <p>Give the two constant classifiers score <var>1/4</var> and the other six score <var>1/12</var>. Fix the cutoff at <var>γ = 1/8</var>. Only the two constants have score greater than the cutoff. The one-sided bound on this fixed subclass uses <code>finiteUpperRate 2</code>. We have changed the class size in the same formula.</p>
-      <p>To cover every cutoff, apply that recipe to the subclass <var>H<sub>γ</sub> = { h ∈ H : ρ(h) &gt; γ }</var> for each <var>γ &gt; 0</var>.</p>
-      <table class="guide-table">
-        <thead><tr><th scope="col">Cutoff</th><th scope="col">Subclass</th><th scope="col">Rate selected</th></tr></thead>
-        <tbody>
-          <tr><th scope="row"><var>0 &lt; γ &lt; 1/12</var></th><td>All eight</td><td><code>finiteUpperRate 8</code></td></tr>
-          <tr><th scope="row"><var>1/12 ≤ γ &lt; 1/4</var></th><td>Two constants</td><td><code>finiteUpperRate 2</code></td></tr>
-          <tr><th scope="row"><var>γ ≥ 1/4</var></th><td>Empty</td><td>Always returns zero</td></tr>
-        </tbody>
-      </table>
+      <h2 id="margin">A margin rate for linear classifiers</h2>
+
+      <h3 id="sample-score">Measure the training margin</h3>
+      <p>Use the <a href="problem.html#linear-class">linear classifiers from Lecture 1</a> in a fixed dimension <var>d ≥ 1</var>. Assume <var>‖x‖₂ ≤ 1</var> almost surely under <var>D</var>. For <var>w ≠ 0</var>, the signed geometric margin of <var>(x,y)</var> is <var>a<sub>w</sub>(x,y) = y(w · x)/‖w‖₂</var>. Set <var>a<sub>0</sub> = 0</var>.</p>
+      <div class="formula"><var>ρ<sub>m</sub>(s,w) = min<sub>1≤i≤m</sub> a<sub>w</sub>(x<sub>i</sub>,y<sub>i</sub>)</var>.</div>
+      <p>Fix a cutoff, say <var>γ = 1/2</var>. We want a bound for every <var>w</var> whose margin on <em>every</em> point in the sample exceeds <var>1/2</var>. Which weights qualify depends on the sample.</p>
+
+      <h3>Define a rate for that cutoff</h3>
+      <p>For cutoff <var>1/2</var>, approximate each normalized weight within distance <var>1/4</var> using a finite cover of the unit ball. The cover has at most <var>10<sup>d</sup></var> points. Take the log of this upper bound, add the confidence term <var>log(1/δ)</var>, and divide by <var>ε</var>. This gives the threshold for weights whose margins clear the cutoff on every training point.</p>
+      <div class="formula"><var>N<sub>d,1/2</sub>(ε,δ) = ⌈[d log 10 + log(1/δ)]/ε⌉</var>.</div>
+      <p>For a cutoff <var>0 &lt; γ ≤ 1</var>, use a cover at radius <var>γ/2</var> with size at most <var>(5/γ)<sup>d</sup></var>. Replace <var>10</var> in the formula by <var>5/γ</var>. For <var>γ &gt; 1</var> there are no qualifying weights on the bounded-input samples.</p>
       <div class="code-block">
-        <div class="code-caption"><span>A cutoff selects a Rate</span><button type="button" data-copy="margin-rate-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the family of rates for margin cutoffs"><code id="margin-rate-code">noncomputable def N8Margin : ℝ → LearningTheory.Rate :=
+        <div class="code-caption"><span>Choose a linear margin rate by cutoff</span><button type="button" data-copy="margin-rate-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definition of the family of rates for linear margins"><code id="margin-rate-code">noncomputable def linearMarginRates (d : ℕ) : ℝ → LearningTheory.Rate :=
   fun γ =>
-    if γ &lt; 1 / 12 then finiteUpperRate 8
-    else if γ &lt; 1 / 4 then finiteUpperRate 2
+    if 0 &lt; γ ∧ γ ≤ 1 then
+      fun ε δ => ⌈((d : ℝ) * Real.log (5 / γ) + Real.log (1 / δ)) / ε⌉₊
     else fun _ _ => 0</code></pre>
       </div>
-      <p><code>N8Margin (1 / 8)</code> is a function. <code>(N8Margin (1 / 8)) ε δ</code> is a sample-size threshold. A margin rate is this family of two-input functions. Write <var>N<sub>γ</sub></var> for the function selected at cutoff <var>γ</var>.</p>
+      <p>With <code>d</code> fixed, <code>linearMarginRates d (1 / 2)</code> selects an ordinary <code>Rate</code>. Applying that function to <code>ε</code> and <code>δ</code> gives a number. The family uses the same imports as the finite-class rate above.</p>
 
-      <h3>State the guarantee on a single sample</h3>
-      <p>For each positive sample size <var>m</var>, define <var>E</var> by the following rule. Use <var>ρ<sub>m</sub>(s,h) = ρ(h)</var> for the scores above.</p>
+      <h3>State the guarantee for all cutoffs on one sample</h3>
+      <p>For each positive sample size <var>m</var>, define the event <var>E</var> as follows.</p>
       <div class="formula">
-        <var>s ∈ E</var> if and only if for every <var>γ &gt; 0</var> and every <var>h ∈ H</var>,
+        <var>s ∈ E</var> if and only if for every <var>γ &gt; 0</var> and every <var>w ∈ ℝ<sup>d</sup></var>,
         <div class="formula-event">
-          if <var>m ≥ N<sub>γ</sub>(ε,δ)</var> and <var>ρ<sub>m</sub>(s,h) &gt; γ</var>, then <var>Δ<sub>D,s</sub>(h) ≤ ε</var>.
+          if <var>m ≥ N<sub>d,γ</sub>(ε,δ)</var> and <var>ρ<sub>m</sub>(s,w) &gt; γ</var>, then <var>err<sub>D</sub>(f<sub>w</sub>) ≤ ε</var>.
         </div>
       </div>
-      <p>The claim is <var>ℙ<sub>S∼D<sup>m</sup></sub>[S ∈ E] ≥ 1 − δ</var>. On a sample in <var>E</var>, you can choose a cutoff and hypothesis after seeing the sample, then apply the bound if the two conditions hold. In the fixed-score example, the subclasses are nested, so the event controls the largest subclass whose threshold is met. Use <var>|Δ| ≤ ε</var> for the two-sided version.</p>
-
-      <h3 id="sample-score">Let the score use the sample</h3>
-      <p>Fix the score rule <var>ρ<sub>m</sub></var> and the family of rates in advance. The same event now evaluates <var>ρ<sub>m</sub>(s,h)</var> on the sample in the event. A smaller rate based on the number of hypotheses that qualify on that sample needs a result that accounts for how they were selected.</p>
-      <ul>
-        <li><strong>Linear classifiers.</strong> Use the minimum over the sample of the signed geometric margins <var>a<sub>w</sub>(x,y) = y(w · x)/‖w‖₂</var> for <var>w ≠ 0</var>, with <var>a<sub>0</sub> = 0</var>. A positive minimum implies zero empirical error.</li>
-        <li><strong>SCO.</strong> Use one minus the empirical variance of <var>f(w,z<sub>i</sub>)</var>, with divisor <var>m</var>. The claim concerns <var>F(w) − F̂<sub>m</sub>(w)</var> for decisions with score above the cutoff.</li>
-      </ul>
+      <p>The claim is <var>ℙ<sub>S∼D<sup>m</sup></sub>[S ∈ E] ≥ 1 − δ</var>. A positive training margin gives zero empirical error, so the conclusion bounds the generalization gap as well. The rate sets the sample threshold for each cutoff. The event covers the cutoff and classifier you choose after seeing the sample, provided both conditions hold.</p>
+      <p>As the cutoff grows within <var>(0,1]</var>, the threshold falls and the set of qualifying weights shrinks. If any of these cutoffs meets the sample-size condition, the smallest such cutoff covers all the larger ones on the same sample.</p>
       <details>
-        <summary>Lean statement for the margin guarantee</summary>
+        <summary>Lean statement for general scores</summary>
         <p>Lean's <code>failureProb</code> bounds the outer probability of the complement of the event. In the definition, both the cutoff and hypothesis are quantified inside <code>fun s =&gt;</code>.</p>
         <div class="code-block">
           <div class="code-caption"><span>The score rule and the family of rates</span><button type="button" data-copy="margin-code" hidden>Copy Lean</button></div>
@@ -134,11 +127,11 @@ def scoreMarginRate {H Z : Type} [MeasurableSpace Z]
             populationRisk P D h ≤ empiricalRisk P s h + ε) ≤
         ENNReal.ofReal δ</code></pre>
         </div>
-        <p>A fixed score <code>q : H → ℝ</code> is supplied as <code>fun _ _ h =&gt; q h</code>. For the finite example, supply <code>N8Margin</code> as <code>rateAtCutoff</code>.</p>
+        <p>For the linear example, supply the bounded-input problem, the training-margin rule and <code>linearMarginRates d</code>. A sample-independent score <code>q : H → ℝ</code> fits the same statement as <code>fun _ _ h =&gt; q h</code>. Another sample-dependent score, for SCO, is one minus the empirical variance of the losses at <var>w</var>. The two-sided gap version also bounds empirical loss minus population loss by <var>ε</var>.</p>
       </details>
       <details>
         <summary>A version using empirical margin loss</summary>
-        <p>For linear classifiers, let <var>err<sub>γ,s</sub>(w)</var> be the fraction of points in <var>s</var> with <var>a<sub>w</sub>(x,y) ≤ γ</var>. In the event, require <var>err<sub>D</sub>(f<sub>w</sub>) ≤ err<sub>γ,s</sub>(w) + ε</var> for every <var>γ &gt; 0</var> and <var>w</var> whenever <var>m ≥ N<sub>γ</sub>(ε,δ)</var>. The cutoff now changes the empirical loss used in the comparison. A two-sided version bounds the absolute difference from that empirical loss.</p>
+        <p>Let <var>err<sub>γ,s</sub>(w)</var> be the fraction of points in <var>s</var> with <var>a<sub>w</sub>(x,y) ≤ γ</var>. A different claim requires <var>err<sub>D</sub>(f<sub>w</sub>) ≤ err<sub>γ,s</sub>(w) + ε</var> for every <var>γ &gt; 0</var> and <var>w</var> whenever the threshold for that claim is met. The cutoff now sets the empirical loss used in the comparison. A two-sided version bounds the absolute difference from that empirical loss.</p>
       </details>
     </section>
 
