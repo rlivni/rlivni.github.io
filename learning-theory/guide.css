@@ -181,3 +181,40 @@ button:active { border-style: inset; }
   .rate-table td:first-child { border-bottom: 0; padding-bottom: 0; }
   .rate-table td + td { padding-top: .15rem; }
 }
+
+.guide :is(h2,h3,details)[id] { scroll-margin-block-start: .65rem; }
+.guide :is(h2,h3,details)[id]:target { outline: 2px solid #9393be; outline-offset: 2px; }
+.guide details { margin: .85rem 0; padding: .45rem .7rem; border: 1px dotted var(--guide-rule); }
+.guide summary { color: var(--guide-blue); font-weight: bold; cursor: pointer; }
+.guide details[open] summary { padding-bottom: .35rem; border-bottom: 1px dotted var(--guide-rule); }
+.guide summary:focus-visible { outline: 2px solid var(--guide-link); outline-offset: 2px; }
+.guide .guide-table { overflow-wrap: anywhere; }
+.guide .code-caption { flex-wrap: wrap; }
+.guide .code-caption > span:first-child { flex: 1 1 12rem; }
+.guide .copy-status:empty { display: none; }
+.guide .code-caption button { white-space: nowrap; font-size: .9rem; }
+.guide pre code { font: inherit; }
+.guide main li + li { margin-top: .3rem; }
+.guide .lecture-list li + li { margin: 0; }
+@media (max-width: 42rem) {
+  .guide .formula var { white-space: normal; }
+  .guide .formula-event { padding-inline-start: 0; }
+  .guide .formula { font-size: 1.02rem; }
+  .guide .guide-table { font-size: .93rem; }
+  .guide .code-caption > span:first-child { flex-basis: 9rem; }
+  .guide pre { font-size: .8rem; padding: .6rem; }
+  .guide main :is(ul,ol):not(.lecture-list) { padding-inline-start: 1.35rem; }
+  .guide :not(pre) > code { font-size: .94em; }
+}
+@media print {
+  html, body.guide { background: white; border: 0; }
+  body.guide { width: auto; margin: 0; padding: 0; max-width: none; }
+  .guide .guide-header, .guide h2 { color: black; background: white; border: 0; padding: 0; }
+  .guide .guide-top, .guide .guide-next, .guide .guide-contents, .guide button,
+  .guide .copy-status, .guide footer, .guide .lecture-link { display: none; }
+  .guide :is(h1,h2,h3,h4,summary) { break-after: avoid; }
+  .guide :is(.code-block, .formula, tr, .note) { break-inside: avoid; }
+  .guide pre { font-size: 9pt; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .guide .formula var { white-space: normal; }
+  .guide details::details-content { content-visibility: visible; display: block; }
+}

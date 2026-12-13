@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verification · Check a proof in Lean — Learning Theory in Lean</title>
+  <meta name="description" content="Run the Lean files, interpret the output and see exactly why a one-sided proof fails a two-sided check.">
+  <link rel="canonical" href="https://rlivni.github.io/learning-theory/verify.html">
+  <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
+  <link rel="stylesheet" href="guide.css">
+  <script src="guide.js" defer></script>
+</head>
+<body class="sco guide">
+  <nav class="guide-top" aria-label="Site navigation">
+    <a href="./">← Learning Theory in Lean</a>
+    <a class="right-link" href="proof.html">← Lecture 3</a>
+  </nav>
+
+  <header class="guide-header">
+    <h1>Check a proof in Lean</h1>
+    <p class="guide-byline">Verification · Learning Theory in Lean</p>
+  </header>
+
+  <nav class="contents guide-contents" aria-label="On this page">
+    <a href="#check">The statement</a>
+    <a href="#run">Run Lean</a>
+    <a href="#reject">A failed check</a>
+    <a href="#audit">Assumptions</a>
+    <a href="#sgd">SGD</a>
+  </nav>
+
+  <main>
+
+    <p class="note"><strong>Ask Chat.</strong> Give me the exact statement you proved for the eight hypotheses, the Lean file containing the proof, and a separate file that checks the proof against the statement I asked for. Include the versions of the dependencies.</p>
+    <p>Suppose Chat gives us <code>eight_absolute</code>. We want to know whether it proves our two-sided statement for arbitrary joint laws. We can check that without reading the whole proof of Hoeffding’s inequality.</p>
+    <section aria-labelledby="check">
+      <h2 id="check">1. Specify the type we expect</h2>
+      <p>Here is the complete <a href="https://github.com/rlivni/learning_theory/blob/eed3fd66e1c83bf18a26a44cd2524282eab197fe/lectures/verify/CheckEight.lean">CheckEight.lean</a>. The library already includes the proofs. For a new theorem, Chat’s proof file would also appear in the imports.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>CheckEight.lean</span><button type="button" data-copy="CheckEight" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="CheckEight.lean"><code id="CheckEight">import LearningTheory.Standard
+open LearningTheory
+
+#check (eight_upper : finiteClass.HasRate N8Upper)
+#check (eight_absolute : finiteClass.HasRate N8 (twoSided := true))
+#print axioms LearningTheory.eight_upper
+#print axioms LearningTheory.eight_absolute</code></pre>
+      </div>
+      <p>In <code>#check (p : T)</code> we supply both the proof <code>p</code> and the required statement <code>T</code>. Lean checks that the two fit. Writing just <code>#check p</code> asks Lean to display the type it inferred. That would leave the comparison entirely to us.</p>
+      <p>Here we require two different conclusions. <a href="bounds.html#uniform">Lecture 2</a> specifies the rates. The <a href="proof.html#argument">finite-class argument</a> explains why <code>N8Upper</code> uses eight tails while <code>N8</code> uses sixteen. The second check explicitly requests the absolute gap.</p>
+    </section>
+    <section aria-labelledby="run">
+      <h2 id="run">2. Run the file</h2>
+      <p>The <a href="https://github.com/rlivni/learning_theory/tree/eed3fd66e1c83bf18a26a44cd2524282eab197fe/lectures">worked examples</a> are in a branch based on <a href="https://github.com/rlivni/learning_theory/tree/eb56fa33168f411e37e406e9941c14a072d4070e">the version used in these lectures</a>. With Git and <a href="https://lean-lang.org/install/">Elan</a> installed, these commands fetch the examples, build the required modules and check the file. Elan reads <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/lean-toolchain">lean-toolchain</a> to select Lean 4.36.0. Lake, Lean’s build tool, uses <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/lake-manifest.json">the recorded dependency versions</a>.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Terminal · from a fresh directory</span><button type="button" data-copy="run-eight" hidden>Copy commands</button></div>
+        <pre tabindex="0" aria-label="Terminal · from a fresh directory"><code id="run-eight" data-shell>git clone --branch lecture-examples https://github.com/rlivni/learning_theory.git
+cd learning_theory
+git checkout --detach eed3fd66e1c83bf18a26a44cd2524282eab197fe
+lake exe cache get
+lake build LearningTheory.Standard
+lake env lean lectures/verify/CheckEight.lean</code></pre>
+      </div>
+      <p>The last command should finish successfully. Look for these lines in its output or in the <a href="https://github.com/rlivni/learning_theory/actions/runs/49140526264">automated check of the lecture files</a>.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Successful check</span></div>
+        <pre tabindex="0" aria-label="Successful check"><code id="success" data-output>eight_upper : finiteClass.HasRate N8Upper
+eight_absolute : finiteClass.HasRate N8 true
+'LearningTheory.eight_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LearningTheory.eight_absolute' depends on axioms: [propext, Classical.choice, Quot.sound]</code></pre>
+      </div>
+      <p>Lean prints the named argument <code>twoSided := true</code> simply as <code>true</code>. The last two lines list the axioms used throughout the proofs, including dependencies. These are propositional extensionality, classical choice and the quotient axiom. An unfinished proof using <code>sorry</code> may compile with a warning and would introduce <code>sorryAx</code>. The project’s audit rejects it and any other axiom outside this list.</p>
+    </section>
+    <section aria-labelledby="reject">
+      <h2 id="reject">3. Try to pass off a one-sided proof as two-sided</h2>
+      <p>Keep the rate <code>N8Upper</code> fixed. Change just the required conclusion to two-sided. The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/tests/audit.sh">audit script</a> runs the following file as a deliberate test.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Reject.lean · expected to fail</span><button type="button" data-copy="reject-eight" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Reject.lean · expected to fail"><code id="reject-eight" data-reject>import LearningTheory
+open LearningTheory
+example : finiteClass.HasRate N8Upper (twoSided := true) := eight_upper</code></pre>
+      </div>
+      <div class="code-block">
+        <div class="code-caption"><span>Expected diagnostic</span></div>
+        <pre tabindex="0" aria-label="Expected diagnostic"><code id="failure" data-output>error: Type mismatch
+  eight_upper
+has type
+  finiteClass.HasRate N8Upper
+but is expected to have type
+  finiteClass.HasRate N8Upper true</code></pre>
+      </div>
+      <p>This tells us precisely what went wrong. The supplied proof controls only the upper gap. Whether a different argument could prove the stronger statement at that rate remains a mathematical question.</p>
+    </section>
+    <section aria-labelledby="audit">
+      <h2 id="audit">4. Check the assumptions behind the names</h2>
+      <p>We still have to decide whether we asked Lean the right question. For example, a fast rate for a realizable class could be entirely correct and irrelevant to our noisy problem. Compare the first two checks below.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>CheckRates.lean</span><button type="button" data-copy="CheckRates" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="CheckRates.lean"><code id="CheckRates">import LearningTheory
+open LearningTheory
+
+#check (eight_adaptive :
+  finiteClass.HasSMarginRate (consistentScore finiteClass)
+    (fun _ _ =&gt; finiteAdaptiveRate 8))
+#check (eight_realizable :
+  (allERM finiteClass.realizable).HasRate (finiteConsistentRate 8))
+#check (eight_absolute.allERM_learning :
+  (allERM finiteClass).HasRate (fun ε δ =&gt; N8 (ε / 2) δ))
+#check linearMarginClaim_of_surrogate
+#check perceptron_rate
+#print axioms LearningTheory.eight_adaptive
+#print axioms LearningTheory.perceptron_rate</code></pre>
+      </div>
+      <ul>
+        <li><code>eight_adaptive</code> retains every joint law. A single event covers both values of the training score. <code>eight_realizable</code> requires a zero-error classifier under the population law and controls every ERM.</li>
+        <li><code>eight_absolute.allERM_learning</code> keeps arbitrary label noise and changes the tolerance in the uniform rate to <code>ε / 2</code>.</li>
+        <li>Expand <code>fixedThresholdClaim</code> and <code>perceptronLearningClaim</code> in the <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Models/Linear.lean">linear model</a>. The former needs a simultaneous surrogate bound in the displayed implication. The latter concerns the random iterate under population separation.</li>
+      </ul>
+      <p>From the project directory the following also runs the full <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/tests/Audit.lean">library checks</a>. This larger build uses Python 3 and downloads the data for the separate MNIST example. The first check on eight hypotheses needs only the standard modules.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Terminal · from learning_theory</span><button type="button" data-copy="full-check" hidden>Copy commands</button></div>
+        <pre tabindex="0" aria-label="Terminal · from learning_theory"><code id="full-check" data-shell>lake build
+lake env lean lectures/verify/CheckRates.lean
+bash tests/audit.sh</code></pre>
+      </div>
+      <p>A successful audit reports <code>Checked axiom dependencies of 61 declarations.</code> and ends with <code>Verified that the one-sided proof cannot fill the two-sided claim.</code> The type mismatch just above that line is the deliberate rejection.</p>
+    </section>
+    <section aria-labelledby="sgd">
+      <h2 id="sgd">5. Check that the SGD theorem applies to our learner</h2>
+      <p>A theorem in another library may use a different sampling rule or return a different iterate. The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/adapters/last-iterate/CheckSCOLastIterate.lean">adapter checks</a> examine the projected step, identify the whole run and identify its output. They then check the learning statements. The following commands build the separate package and check the exact application from <a href="proof.html#sgd-proof">Lecture 3</a>.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Terminal · from learning_theory</span><button type="button" data-copy="run-adapter" hidden>Copy commands</button></div>
+        <pre tabindex="0" aria-label="Terminal · from learning_theory"><code id="run-adapter" data-shell>cd adapters/last-iterate
+lake update
+lake exe cache get
+lake build SCOLastIterate SCOLastIterate.Bounded
+lake env lean CheckSCOLastIterate.lean | tee adapter-check.log
+python3 ../../tests/check_axioms.py CheckSCOLastIterate.lean adapter-check.log
+lake env lean lectures/sgd_code.lean</code></pre>
+      </div>
+      <p>Look for the bounded-loss specialization in the output.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>The type of the specialization</span></div>
+        <pre tabindex="0" aria-label="The type of the specialization"><code id="adapter-result" data-output>sgd_bounded_learning_rate U h hb hG :
+  M.toProblem.HasLearningRate (U.sgd inverseRootStep) (boundedSGDRate G R)</code></pre>
+      </div>
+      <p>Here <code>h</code> supplies the model and oracle assumptions, <code>hb</code> bounds the loss, and <code>hG</code> states that the gradient bound is positive. For a different model, Chat must provide these proofs. To keep the constant step size <var>η</var> and horizon <var>T</var> free, inspect <code>sgd_bounded_pac_at</code>. Its conclusion concerns <var>T</var> fresh examples. A change to minibatches or to the returned iterate requires a corresponding argument for that run.</p>
+      <p class="note"><strong>What has been verified?</strong> Lean checks an implication with the stated assumptions. We check that the loss, admissible distributions, sampling law, quantifiers and returned hypothesis describe our experiment. In particular, compilation cannot establish a proposed assumption about the unknown data distribution.</p>
+    </section>
+
+    <div class="guide-next">
+      <a href="proof.html">← Lecture 3 · Construct a proof</a>
+      <a href="./">Guide home →</a>
+    </div>
+  </main>
+
+  <footer>
+    <a href="./">Guide home</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/eb56fa33168f411e37e406e9941c14a072d4070e">Lean source</a>
+  </footer>
+</body>
+</html>

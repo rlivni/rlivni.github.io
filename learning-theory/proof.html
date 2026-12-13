@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lecture 3 · Construct a proof — Learning Theory in Lean</title>
-  <meta name="description" content="Turn a finite-class uniform-convergence argument into a Lean proof and plan proofs for linear classifiers and stochastic convex optimization.">
+  <meta name="description" content="Construct Lean proofs for eight hypotheses, transfer a rate to every ERM and compare the Perceptron, GD and SGD guarantees.">
   <link rel="canonical" href="https://rlivni.github.io/learning-theory/proof.html">
   <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
   <link rel="stylesheet" href="guide.css">
@@ -13,7 +13,7 @@
 <body class="sco guide">
   <nav class="guide-top" aria-label="Site navigation">
     <a href="./">← Learning Theory in Lean</a>
-    <a class="right-link" href="bounds.html">Lecture 2 · Define a generalization bound</a>
+    <a class="right-link" href="verify.html">Verification →</a>
   </nav>
 
   <header class="guide-header">
@@ -22,202 +22,222 @@
   </header>
 
   <nav class="contents guide-contents" aria-label="In this lecture">
-    <a href="#target">Define the rate and state the theorem</a>
-    <a href="#argument">Build the argument</a>
-    <a href="#lean-proof">Assemble the Lean proof</a>
-    <a href="#transfer">From ERM to learning</a>
+    <a href="#target">Choose the claim</a>
+    <a href="#argument">Find the lemmas</a>
+    <a href="#lean-proof">Build the proof</a>
+    <a href="#transfer">ERM and learning</a>
     <a href="#other-examples">Linear classifiers and SCO</a>
-    <a href="#review">Review the theorem</a>
+    <a href="#review">Review the result</a>
   </nav>
 
   <main>
     <section aria-labelledby="target">
-      <h2 id="target">1. Define the rate, then state the theorem</h2>
-      <p>The theorist asks Chat to prove the two-sided uniform-convergence bound for the eight hypotheses using the <a href="bounds.html#finite-rate">rate <var>N<sub>8</sub></var> defined in Lecture 2</a>.</p>
-      <div class="formula"><var>N<sub>8</sub>(ε,δ) = ⌈log(16/δ)/(2ε²)⌉</var>.</div>
-      <p>The proof goes in the same file as <code>finiteClass</code>, <code>N8</code>, and <code>FiniteUniformRate</code>, so they share the declared measurable space on the three inputs.</p>
-
-      <h3>State the bound for this rate</h3>
-      <p>Chat now states the theorem as <code>FiniteUniformRate N8</code>, using the <a href="bounds.html#uniform">two-sided guarantee defined in Lecture 2</a>. For every population law <var>D</var> on the labeled examples, every <var>ε &gt; 0</var>, every <var>0 &lt; δ &lt; 1</var>, and every positive <var>m ≥ N<sub>8</sub>(ε,δ)</var>, the theorem claims</p>
+      <h2 id="target">1. Choose the claim you want to use later</h2>
+      <p class="note"><strong>Ask Chat.</strong> For the eight hypotheses of Lecture 1, prove a bound that will give me a learning rate for <em>every</em> ERM, including all ways of breaking ties. Keep arbitrary label noise.</p>
+      <p>One way to proceed is to prove <a href="bounds.html#uniform">two-sided uniform convergence</a>. At the end we will compare the empirical minimizer with a population competitor. We will need the upper deviation for the former and the reverse deviation for the latter.</p>
+      <p>Let <var>H</var> be all Boolean maps on three points. For every joint law <var>D</var>, every <var>ε &gt; 0</var>, every <var>0 &lt; δ &lt; 1</var> and every positive <var>m ≥ N<sub>8</sub>(ε,δ)</var>, our first target is</p>
       <div class="formula">
-        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ ∀ h ∈ H,</var>
-        <var>|err<sub>D</sub>(h) − err<sub>S</sub>(h)| ≤ ε ] ≥ 1 − δ</var>.
+        <var>N<sub>8</sub>(ε,δ) = ⌈log(16/δ)/(2ε²)⌉</var>,<br>
+        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ ∃ h ∈ H,</var> <var>|err<sub>D</sub>(h) − err<sub>S</sub>(h)| &gt; ε ]</var> <var>≤ δ</var>.
       </div>
+      <p>In Lean the required type is <code>finiteClass.HasRate N8 (twoSided := true)</code>. The library already contains a proof called <code>eight_absolute</code>. We will reconstruct it to see what Chat would have to provide for a new class.</p>
     </section>
 
     <section aria-labelledby="argument">
-      <h2 id="argument">2. Break the mathematical proof into lemmas</h2>
-
-      <h3>One hypothesis</h3>
-      <p>Fix <var>h</var>. Its 0–1 losses on <var>z<sub>1</sub>,…,z<sub>m</sub></var> are i.i.d. in <var>[0,1]</var>. Their common mean is <var>err<sub>D</sub>(h)</var> and their average is <var>err<sub>S</sub>(h)</var>. Apply Hoeffding to the two tails.</p>
-      <div class="formula">
-        <var>ℙ[ |err<sub>D</sub>(h) − err<sub>S</sub>(h)| &gt; ε ]</var>
-        <var>≤ 2 exp(−2mε²)</var>.
-      </div>
-      <p>In Lean, the input to the concentration lemma is a family of random variables on the sample space. Chat constructs the <var>i</var>th variable by reading coordinate <var>i</var> of the sample and applying the loss for <var>h</var>. The product law supplies independence. The loss definition supplies measurability on the finite observation space and the bounds <var>0 ≤ ℓ ≤ 1</var>. Mathlib's <code>hasSubgaussianMGF_of_mem_Icc</code> handles centering and boundedness. Its sum tail bound applies once Chat establishes independence. Applying it to the centered losses and their negatives supplies the two tails. <a href="https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Probability/Moments/SubGaussian.lean">Mathlib concentration lemmas</a></p>
-
-      <h3>All eight hypotheses on the same sample</h3>
-      <p>Uniform convergence fails exactly on the union of the eight failure events. There are <var>2³ = 8</var> maps from three inputs to two labels. The union bound multiplies the one-hypothesis bound by eight. It applies even though all eight events use the same sample.</p>
-      <div class="formula">
-        <var>ℙ[ ∃ h ∈ H, |err<sub>D</sub>(h) − err<sub>S</sub>(h)| &gt; ε ]</var>
-        <var>≤ 16 exp(−2mε²)</var>.
-      </div>
-      <p>The corresponding Lean lemma bounds <code>failureProb D</code> for the predicate <code>UniformOn finiteClass D s ε</code>. Chat identifies the complement of <code>UniformOn</code> with the union, applies <code>measure_iUnion_le</code>, and uses the cardinality of <code>Fin 3 → Bool</code> to evaluate the sum of the eight bounds.</p>
-
-      <h3>From a tail estimate to a rate</h3>
-      <p>From <var>m ≥ N<sub>8</sub>(ε,δ)</var> we get <var>2mε² ≥ log(16/δ)</var>. Exponentiating gives <var>16 exp(−2mε²) ≤ δ</var>. This becomes a separate arithmetic lemma. The probabilistic lemma gives a bound for arbitrary positive <var>m</var>, and the arithmetic lemma tells us when that bound meets the requested confidence.</p>
+      <h2 id="argument">2. Find the reusable part of the proof</h2>
+      <p>Where in the argument do we use the particular structure of our eight hypotheses? Only when we count them and check the range of the loss. This suggests looking for a theorem about an arbitrary finite class.</p>
+      <table class="guide-table">
+        <thead><tr><th scope="col">Step in the argument</th><th scope="col">Lean result</th></tr></thead>
+        <tbody>
+          <tr><td>For fixed <var>h</var>, apply Hoeffding to the i.i.d. losses. Each tail is at most <var>exp(−2mε²)</var>.</td><td><code>loss_tails</code></td></tr>
+          <tr><td>Check that <var>m ≥ ⌈log(k/δ)/(2ε²)⌉</var> implies <var>k exp(−2mε²) ≤ δ</var>.</td><td><code>finite_tail_fits</code></td></tr>
+          <tr><td>Take the union over hypotheses and use the arithmetic step with <var>k = 2|H|</var> for two tails or <var>k = |H|</var> for one.</td><td><code>finite_hasRate</code></td></tr>
+        </tbody>
+      </table>
+      <p>The union bound allows all hypotheses to use the same sample. Only the observations need to be independent. The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Theorems/Finite.lean">finite-class proof</a> derives the tails from <a href="https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Probability/Moments/SubGaussian.lean">mathlib’s concentration lemmas</a>.</p>
     </section>
 
     <section aria-labelledby="lean-proof">
       <h2 id="lean-proof">3. Assemble the Lean proof</h2>
-      <p>Chat gives the two lemmas precise types. <code>TailEight</code> says what the mathematical argument through the union bound must establish. <code>TailFitsN8</code> says what the arithmetic argument must establish. Each is a proposition that needs its own proof.</p>
+      <p>Here is a complete specialization. Each box in this lecture is a separate Lean file. In the first box, <code>import</code> brings in the definitions and proofs. The command <code>open</code> lets us use their short names.</p>
       <div class="code-block">
-        <div class="code-caption"><span>Statements of the two helper lemmas</span><button type="button" data-copy="helper-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Two propositions for the tail estimate and sample threshold"><code id="helper-code">open LearningTheory MeasureTheory
+        <div class="code-caption"><span>Apply the finite-class theorem</span><button type="button" data-copy="assembly-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="A two-sided proof for the eight hypotheses"><code id="assembly-code">import LearningTheory
+open LearningTheory
 
-def TailEight : Prop :=
-  ∀ (D : ProbabilityMeasure (Fin 3 × Bool)),
-    Admissible finiteClass D →
-    ∀ (m : ℕ), 0 &lt; m → ∀ (ε : ℝ), 0 &lt; ε →
-      failureProb D (fun s : Sample (Fin 3 × Bool) m =>
-        UniformOn finiteClass D s ε) ≤
-        ENNReal.ofReal (16 * Real.exp (-(2 * (m : ℝ) * ε ^ 2)))
+theorem lectureEight :
+    finiteClass.HasRate N8 (twoSided := true) := by
+  have hc : Fintype.card (Fin 3 → Bool) = 8 := by simp
+  have hrate := finite_hasRate (P := finiteClass)
+    (binaryFamily_bounded 3) true
+  rw [hc] at hrate
+  exact hrate</code></pre>
+      </div>
+      <ol>
+        <li><code>have hc</code> names a proof of the cardinality. The simplifier <code>simp</code> evaluates the number of functions as <var>2³</var>.</li>
+        <li><code>have hrate</code> applies the general theorem to this problem. <code>binaryFamily_bounded 3</code> proves the loss lies in <var>[0,1]</var> since <code>binaryFamily 3</code> unfolds to the same problem as <code>finiteClass</code>. The final <code>true</code> requests both tails.</li>
+        <li><code>rw [hc] at hrate</code> replaces the cardinality by eight in the conclusion.</li>
+        <li><code>exact hrate</code> supplies the proof. Lean can unfold <code>finiteRate 8 true</code> and <code>N8</code> to the same rate.</li>
+      </ol>
+      <p>With one tail the library gives <code>eight_upper</code> at <code>N8Upper</code>. Replacing three by <var>d</var> gives <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Examples/FiniteFamily.lean"><code>binaryFamily_upper d</code></a>. The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Examples/Indexed.lean">indexed theory</a> also collects the two-sided results into one theorem for all <var>d</var>.</p>
 
-def TailFitsN8 : Prop :=
-  ∀ (ε δ : ℝ), 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
-    ∀ (m : ℕ), N8 ε δ ≤ m →
-      16 * Real.exp (-(2 * (m : ℝ) * ε ^ 2)) ≤ δ</code></pre>
-      </div>
-      <p>With proofs <code>hTail</code> and <code>hFit</code> of those types in hand, the assembly is short. The line starting with <code>refine</code> supplies the trivial witness <code>()</code> for uniform convergence. The <code>intro</code> line takes arbitrary accuracy, confidence, size and distribution satisfying the hypotheses. The two inequalities in <code>calc</code> then bound the failure probability by <code>δ</code>. <code>ENNReal.ofReal</code> puts each real-valued bound in the nonnegative extended reals, the type used for measures.</p>
-      <div class="code-block">
-        <div class="code-caption"><span>Proof that assembles the lemmas</span><button type="button" data-copy="assembly-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean proof that combines the two helper lemmas"><code id="assembly-code">theorem finiteUniformRate_from_lemmas
-    (hTail : TailEight) (hFit : TailFitsN8) : FiniteUniformRate N8 := by
-  refine ⟨(), ?_⟩
-  intro ε δ hε hδ hδ₁ m hm hmN D hD
-  calc
-    failureProb D (fun s : Sample (Fin 3 × Bool) m =>
-        UniformOn finiteClass D s ε)
-        ≤ ENNReal.ofReal (16 * Real.exp (-(2 * (m : ℝ) * ε ^ 2))) :=
-      hTail D hD m hm ε hε
-    _ ≤ ENNReal.ofReal δ :=
-      ENNReal.ofReal_le_ofReal (hFit ε δ hε hδ hδ₁ m hmN)</code></pre>
-      </div>
-      <p>This excerpt takes the two helper proofs as inputs. In a complete proof candidate, Chat supplies proofs of both lemmas, say <code>finiteTailEight</code> and <code>tailFitsN8</code>. The final declaration uses those proved lemmas and has type <code>FiniteUniformRate N8</code>.</p>
-      <div class="code-block">
-        <div class="code-caption"><span>The final declaration once the lemmas are supplied</span></div>
-        <pre tabindex="0" aria-label="The intended final Lean theorem without helper premises"><code>theorem finiteUniformRateEight : FiniteUniformRate N8 :=
-  finiteUniformRate_from_lemmas finiteTailEight tailFitsN8</code></pre>
-      </div>
-      <p>In Lean the expression to the right of <code>:=</code> is the proof. Its required type is the proposition after the colon. For comparison, the same argument works for the indexed family <code>Fin k → Bool</code>. The cardinality becomes <var>2<sup>k</sup></var>, and the logarithm in the rate becomes <var>log(2·2<sup>k</sup>/δ)</var>.</p>
+      <h3 id="complexity">Could a complexity argument improve the rate?</h3>
+      <p>For all Boolean maps on <var>d</var> inputs the VC dimension is exactly <var>d</var>. Counting already gives logarithmic class size <var>d log 2</var>. When many hypotheses give the same predictions on a sample, we can instead count the distinct labelings they induce, called traces.</p>
+      <p>Chat can first prove <code>HasVCBound predict d</code>. The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Complexity/VC.lean">growth theorem</a> and the <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Complexity/VCToRademacher.lean">empirical Rademacher bound</a> then apply to the binary prediction map, with a nonempty class for the latter. The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Theorems/VCExponential.lean">exponential VC rate</a> requires a finite input space with measurable singletons. Its sample threshold is independent of the number of inputs. This hypothesis matters when we turn to ℝ<sup><var>d</var></sup>.</p>
+
+      <details>
+        <summary>What does a Rademacher bound still require?</summary>
+        <p>Suppose Chat gives us <code>P.HasRademacherBound R</code>. To get a uniform rate on a general observation space, the <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Complexity/Transfers.lean">transfer theorem</a> also needs a deviation bound with penalty <var>p(m,δ)</var> and a proof that <var>2R(m) + p(m,δ) ≤ ε</var> whenever <var>m ≥ N(ε,δ)</var>. For our eight hypotheses, the observation space has six elements, so we can also use the <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Theorems/RademacherFinite.lean">finite-space symmetrization theorem</a>.</p>
+      </details>
+
+      <h3 id="adaptive-proof">What if the training error is zero?</h3>
+      <p>For any fixed classifier with population error greater than <var>ε</var>, the probability of zero training mistakes is at most <var>(1−ε)<sup>m</sup></var>. Allocate <var>δ/2</var> to the union of these events and <var>δ/2</var> to the ordinary upper deviation. The resulting <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Theorems/AdaptiveFinite.lean">sample-dependent proof</a>, specialized as <code>eight_adaptive</code>, allows either branch to be used after training. We have kept the same family of distributions.</p>
+      <p>We can now answer <a href="./">the opening question</a>. At <var>ε = 0.1</var> and <var>δ = 0.05</var>, the consistent branch needs <a href="bounds.html#sample-threshold">58 examples</a>. At <var>m = 100</var>, the probability that <em>any</em> classifier fits perfectly and has error greater than 0.1 is at most 0.05. This is a joint failure bound over the draw of <var>S</var>. It does not assert a 95% conditional probability given that an ERM fits.</p>
+      <p>What if we assume realizability in advance? Then every ERM fits almost surely. We can spend all of <var>δ</var> on consistency. The theorem <code>eight_realizable</code> gives <var>⌈log(8/δ)/ε⌉</var>, or 51 examples, for every ERM on <code>finiteClass.realizable</code>.</p>
     </section>
 
     <section aria-labelledby="transfer">
-      <h2 id="transfer">4. When does generalization imply learning?</h2>
-      <p>Suppose we have proved a <a href="bounds.html#algorithm">generalization bound for a particular algorithm</a>. Let <var>h<sub>S</sub> = A<sub>m</sub>(S)</var>. Assume also that it is an <var>α</var>-approximate ERM, meaning that on every sample</p>
-      <div class="formula"><var>L<sub>S</sub>(h<sub>S</sub>) ≤ L<sub>S</sub>(g) + α</var> for all <var>g ∈ H</var>.</div>
-      <p>What can we conclude about the population loss? The answer depends on whether the gap guarantee is in expectation or with high probability.</p>
-
-      <h3 id="expected-transfer">In expectation the errors add</h3>
-      <p>Suppose the expected signed gap is at most <var>β</var>. For any fixed <var>g ∈ H</var>,</p>
+      <h2 id="transfer">4. Turn uniform convergence into learning</h2>
+      <p>On any sample for which all absolute gaps are at most <var>ε/2</var>, every ERM <var>h<sub>S</sub></var> and every competitor <var>g</var> satisfy</p>
       <div class="formula">
-        <var>𝔼 L<sub>D</sub>(h<sub>S</sub>) ≤ 𝔼 L<sub>S</sub>(h<sub>S</sub>) + β</var><br>
-        <var>≤ 𝔼 L<sub>S</sub>(g) + α + β</var><br>
-        <var>= L<sub>D</sub>(g) + α + β</var>.
+        <var>err<sub>D</sub>(h<sub>S</sub>) ≤ err<sub>S</sub>(h<sub>S</sub>) + ε/2</var><br>
+        <var>≤ err<sub>S</sub>(g) + ε/2 ≤ err<sub>D</sub>(g) + ε</var>.
       </div>
-      <p>The last equality uses the fact that <var>g</var> is fixed independently of <var>S</var>. We can take the infimum over <var>g</var> and obtain expected excess risk at most <strong>α + β</strong>. The library proves the equality and the implication under i.i.d. sampling and integrability of the losses.</p>
-      <p><a href="https://github.com/rlivni/learning_theory/blob/main/LearningTheory/Theorems/ExpectedLearning.lean">Lean proof of the expectation bound</a> · <code>expected_learning_of_approxERM_generalization</code></p>
-
-      <h3 id="probability-transfer">With high probability there is a third term</h3>
-      <p>Fix a population minimizer <var>g<sup>★</sup></var>. On an individual sample, insert the two empirical losses between the two population losses.</p>
-      <div class="formula">
-        <var>L<sub>D</sub>(h<sub>S</sub>) − L<sub>D</sub>(g<sup>★</sup>)</var><br>
-        <var>= [L<sub>D</sub>(h<sub>S</sub>) − L<sub>S</sub>(h<sub>S</sub>)]</var> &nbsp; (output gap)<br>
-        <var>+ [L<sub>S</sub>(h<sub>S</sub>) − L<sub>S</sub>(g<sup>★</sup>)]</var> &nbsp; (at most <var>α</var>)<br>
-        <var>+ [L<sub>S</sub>(g<sup>★</sup>) − L<sub>D</sub>(g<sup>★</sup>)]</var> &nbsp; (comparator deviation).
-      </div>
-      <p>The last term has expectation zero. On the observed sample it can be positive. If the output gap is at most <var>β</var> and the last term is at most <var>κ</var>, the excess risk is at most <strong>α + β + κ</strong>. The three failure probabilities add, even when all three bounds use the same sample.</p>
-      <p>For losses in <var>[0,1]</var>, a fixed <var>g<sup>★</sup></var> needs only a one-sided Hoeffding bound. Suppose the approximate ERM condition holds on every sample and the output has generalization rate <var>G</var>. Then accuracy <var>α + β + κ</var> with probability at least <var>1−δ</var> follows for</p>
-      <div class="formula"><var>m ≥ max { G(β, δ/2),</var> <var>⌈log(2/δ)/(2κ²)⌉ }</var>.</div>
-      <p>A two-term conclusion is available if we bound the <em>relative</em> gap <var>Δ<sub>D,S</sub>(h<sub>S</sub>) − Δ<sub>D,S</sub>(g<sup>★</sup>)</var> by <var>β</var>. That quantity already includes the comparator deviation.</p>
-
-      <details>
-        <summary>Why even a two-sided output gap can be insufficient</summary>
-        <p>Use the eight hypotheses from Lecture 1. Put all mass on one input and draw its label independently with <var>ℙ(Y = +1) = 1/4</var>. Let the ERM predict the majority label, breaking ties in favor of <var>+1</var>. Take <var>m = 4</var> and let <var>K</var> count positive labels.</p>
-        <p>The absolute gap of the chosen classifier is <var>|K/4 − 1/4|</var>. It exceeds <var>1/4</var> only for <var>K ≥ 3</var>, an event of probability <var>13/256</var>. But the ERM already chooses the worse label at <var>K = 2</var>. Its excess population error is <var>1/2</var> whenever <var>K ≥ 2</var>, with probability <var>67/256</var>.</p>
-        <p>Thus at failure probability <var>δ = 0.2</var> the absolute gap guarantee holds and the corresponding learning guarantee fails. At the tie the two classifiers have empirical error <var>1/2</var>, while their population errors are <var>1/4</var> and <var>3/4</var>. The two deviations each contribute <var>1/4</var>.</p>
-        <p>For this law the gap guarantee even holds at every <var>m ≥ 4</var> with the same parameters. Its failure probability is the binomial tail <var>ℙ(K &gt; m/2)</var>. For <var>4 ≤ m ≤ 12</var> the largest value is <var>53/512</var> at <var>m = 5</var>. For <var>m ≥ 13</var>, Hoeffding bounds it by <var>exp(−m/8) &lt; 0.2</var>.</p>
-      </details>
-
-      <h3 id="combine-rates">Turn the proof into a reusable rate theorem</h3>
-      <p>Suppose the empirical optimization error, output gap and comparator deviation have rates <var>M, G, C</var>, respectively. Allocate one third of the accuracy and failure budgets to each. The errors add, while the required sample size is the <em>maximum</em> of three thresholds.</p>
-      <div class="formula">
-        <var>N(ε,δ) = max {</var> <var>M(ε/3,δ/3),</var>
-        <var>G(ε/3,δ/3), C(ε/3,δ/3) }</var>.
-      </div>
-      <p>Chat can now use a theorem already in the library. The three inputs below are proofs about the same problem, and the first two concern the same algorithm. The result is a proof of its learning rate.</p>
+      <p>A subtype in Lean amounts to restricting a set by a property. A member of <code>CertifiedUC</code> consists of a problem and a proof that it has the stated uniform rate. The same proof also yields the desired <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Bounds/ERM.lean">all-ERM theorem</a> directly.</p>
       <div class="code-block">
-        <div class="code-caption"><span>Apply the library theorem</span><button type="button" data-copy="transfer-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Combining optimization and generalization with a comparator bound"><code id="transfer-code">import LearningTheory.Theorems.AlgorithmRates
-
+        <div class="code-caption"><span>Two uses of the same proof</span><button type="button" data-copy="erm-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Package the proof and derive the learning rate for every ERM"><code id="erm-code">import LearningTheory
 open LearningTheory
 
-theorem learningFromThreeRates
-    {H Z : Type} [MeasurableSpace Z]
-    {P : Problem H Z} {A : Learner H Z} {M G C : Rate}
-    (hm : P.HasOptimizationRate A M)
-    (hg : P.HasGeneralizationRate A G)
-    (hc : P.HasComparatorRate C) :
-    P.HasLearningRate A (combinedLearningRate M G C) :=
-  learningRate_of_optimization_generalization hm hg hc</code></pre>
+def lectureCertificate :
+    CertifiedUC (Fin 3 → Bool) (Fin 3 × Bool) N8 true :=
+  ⟨finiteClass, eight_absolute⟩
+
+theorem lectureERM :
+    (allERM finiteClass).HasRate (fun ε δ =&gt; N8 (ε / 2) δ) :=
+  eight_absolute.allERM_learning</code></pre>
       </div>
-      <p>For the finite-class example, an exact ERM has <var>α = 0</var>. The two-sided uniform event from Section 3 controls the output and the comparator together. We can therefore use the sharper rate <var>N<sub>8</sub>(ε/2,δ)</var> without splitting the failure probability.</p>
+      <p>In the first declaration, the angle brackets pair the problem with evidence that it satisfies the required property. In the second, <code>.allERM_learning</code> applies the implication we just proved on paper. Its conclusion uses <var>ε/2</var> and keeps <var>δ</var> unchanged because both inequalities hold on the same event.</p>
+      <p>In general, a problem might have no empirical minimizer. To pass from <code>allERM</code> to <code>someERM</code>, supply a fixed rule selecting an ERM for every nonempty sample. This selector then witnesses learnability. The library keeps these implications separate so that we can also study problems where the choice of ERM matters.</p>
+
       <details>
-        <summary>What does the library require of the comparator?</summary>
-        <p>At tolerance <var>κ</var> the event in <code>HasComparatorRate</code> requires that for every <var>g</var> there is some <var>u</var> with <var>L<sub>S</sub>(u) ≤ L<sub>D</sub>(g) + κ</var>. A single population minimizer satisfying the deviation bound can serve as <var>u</var> for every <var>g</var>. This more general formulation also handles problems where the infimum is unattained.</p>
-        <p>The rate theorem takes a proof of that event’s probability as an input. In the bounded-loss example, proving the displayed Hoeffding rate is a separate step.</p>
+        <summary>Which other arguments can I use for the same class?</summary>
+        <ul>
+          <li>A <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Bounds/Compression.lean"><code>CompressionScheme</code></a> reconstructs a hypothesis from selected observations and side information. If its output always minimizes training error, <code>CompressedERM</code> supplies an ERM selector. An argument for that selector can still leave other minimizers uncontrolled.</li>
+          <li>With a fixed prior on the eight hypotheses, <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Theorems/FinitePACBayes.lean"><code>finite_pacBayes</code></a> bounds the posterior-averaged gap simultaneously for posteriors supported on the prior. A point mass recovers a statement for one classifier.</li>
+          <li>For a specified learner we can use <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Bounds/Stability.lean">replace-one stability</a> to bound the expected gap under the stated integrability assumptions. This gives another route to the expectation argument below.</li>
+        </ul>
       </details>
-      <p><a href="https://github.com/rlivni/learning_theory/blob/main/LearningTheory/Theorems/AlgorithmRates.lean">Lean proofs of the high-probability and relative-gap results</a> · <a href="https://github.com/rlivni/learning_theory/blob/main/LearningTheory/Theorems/UniformConvergenceERM.lean">Uniform convergence and exact ERM</a></p>
+
+      <h3 id="expected-transfer">If we have a bound only for the output</h3>
+      <p>Let <var>h<sub>S</sub> = A(S)</var> be an <var>α</var>-approximate ERM on each sample, with expected signed gap at most <var>β</var>. For each fixed <var>g</var>,</p>
+      <div class="formula">
+        <var>𝔼 L<sub>D</sub>(h<sub>S</sub>)</var> <var>≤ 𝔼 L<sub>S</sub>(g) + α + β</var> <var>= L<sub>D</sub>(g) + α + β</var>.
+      </div>
+      <p>The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Theorems/ExpectedLearning.lean">expectation proof</a> uses integrability and the unbiasedness of the empirical loss at a fixed comparator.</p>
+
+      <h3 id="probability-transfer">Where does the extra term come from?</h3>
+      <p>On an individual sample the comparator’s empirical loss can exceed its population loss. If the upper gap of <var>h<sub>S</sub></var> is at most <var>β</var>, then</p>
+      <div class="formula"><var>L<sub>D</sub>(h<sub>S</sub>) − L<sub>D</sub>(g)</var> <var>≤ α + β</var> <var>+ [L<sub>S</sub>(g) − L<sub>D</sub>(g)]</var>.</div>
+      <p>For bounded losses, the <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Theorems/Comparator.lean">comparator proof</a> chooses a fixed <var>κ/2</var>-near-minimizer for <var>D</var> before sampling. Hoeffding controls its reverse deviation at <var>κ/2</var>. Together these cost <var>κ</var>, even when the population infimum is unattained.</p>
+      <details>
+        <summary>Can an exact ERM have a small absolute gap and a larger excess error?</summary>
+        <p>Put all mass on one input and draw its label with probability <var>1/4</var> of being positive. At <var>m = 4</var> let the ERM choose the majority label, breaking ties in favor of positive. If <var>K</var> counts positive labels, the selected classifier’s absolute gap is <var>|K/4 − 1/4|</var>. It exceeds <var>1/4</var> only for <var>K ≥ 3</var>, with probability <var>13/256</var>.</p>
+        <p>Its excess error is <var>1/2</var> whenever <var>K ≥ 2</var>, with probability <var>67/256</var>. At this budget and <var>δ = 0.2</var>, the absolute gap is within <var>1/4</var> at the requested confidence, while the excess error guarantee fails.</p>
+      </details>
+
+      <h3 id="combine-rates">Combine the three rates</h3>
+      <p>Let <var>M, G, C</var> bound empirical optimization, the output gap and the comparator deviation. Split both budgets into thirds. The three errors add, and the sample size must exceed or equal the largest threshold.</p>
+      <div class="formula"><var>N(ε,δ) = max {</var> <var>M(ε/3,δ/3),</var> <var>G(ε/3,δ/3),</var> <var>C(ε/3,δ/3) }</var>.</div>
+      <div class="code-block">
+        <div class="code-caption"><span>The bounded-loss transfer</span><button type="button" data-copy="transfer-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Use bounded loss to supply the comparator rate"><code id="transfer-code">import LearningTheory.Standard
+open LearningTheory
+
+theorem lectureTransfer
+    {H Z : Type} [MeasurableSpace Z]
+    {P : Problem H Z} {A : Learner H Z} {M G : Rate}
+    (hb : ∀ h z, P.loss h z ∈ Set.Icc (0 : ℝ) 1)
+    (hm : P.HasOptimizationRate A M)
+    (hg : P.HasGeneralizationRate A G) :
+    P.HasLearningRate A (combinedLearningRate M G comparatorRate) :=
+  learningRate_of_bounded hb hm hg</code></pre>
+      </div>
+      <p>This proof is an implication. For a particular learner, Chat still has to supply the range proof <code>hb</code> and the two rate proofs <code>hm</code> and <code>hg</code> about that same learner.</p>
     </section>
 
     <section aria-labelledby="other-examples">
-      <h2 id="other-examples">5. Plan the proofs for linear classifiers and SCO</h2>
+      <h2 id="other-examples">5. Choose an argument for linear classifiers and SCO</h2>
+      <h3 id="linear-proof">Linear classifiers and the Perceptron</h3>
+      <p class="note"><strong>Ask Chat.</strong> For <a href="problem.html#linear-class">linear classifiers</a>, can we obtain a dimension-independent guarantee for the Perceptron under separation by margin <var>γ</var>?</p>
+      <p>Assume <var>‖x‖ ≤ 1</var> and <var>y⟨u,x⟩ ≥ γ &gt; 0</var> almost surely for a fixed <var>‖u‖ ≤ 1</var>. Start at zero and add <var>yx</var> on mistakes. After <var>K</var> mistakes we have <var>‖w‖² ≤ K</var> and <var>⟨u,w⟩ ≥ Kγ</var>, so <var>K ≤ 1/γ²</var>.</p>
+      <p>Return an iterate chosen uniformly among the <var>m</var> pre-update iterates. Each iterate is independent of the example on which it is about to be tested. The expected population error therefore equals the expected fraction of online mistakes, at most <var>1/(mγ²)</var>. Markov’s inequality gives the learning rate <var>⌈1/(δεγ²)⌉</var>.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Apply the random-iterate theorem</span><button type="button" data-copy="perceptron-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Learning rate under population separation"><code id="perceptron-code">import LearningTheory.Models.Linear
+open LearningTheory
 
-      <h3>Linear classifiers in ℝ<sup><var>d</var></sup></h3>
-      <p>The theorist asks for a distribution-independent uniform-convergence rate for the <a href="problem.html#linear-class">homogeneous linear class</a>. Chat first states a rate indexed by <var>d</var>. The proof needs a VC upper bound for <var>f<sub>w</sub>(x) = sgn(w · x)</var> with the guide's convention <var>sgn(0) = +1</var>, a connection to the class of 0–1 loss functions, and a uniform-deviation theorem whose hypotheses hold for that class. The last step turns the deviation estimate into a sample-size function.</p>
-      <p>For the <a href="bounds.html#margin">Perceptron rate in Lecture 2</a>, the proof starts from the mistake bound <var>1/γ²</var>. For an independent uniform index <var>T ∈ {0,…,m−1}</var>, the expected population error of <var>w<sub>T</sub></var> equals the expected fraction of online mistakes. Markov's inequality then gives the high-probability bound in the notes. The <a href="bounds.html#sample-score">training-score statement</a> has a different proof obligation. It must cover every qualifying weight and cutoff on the same sample.</p>
+theorem lecturePerceptron (d : ℕ) {γ : ℝ} (hγ : 0 &lt; γ) :
+    (perceptronExperiment d γ).HasLearningRate
+      (randomPerceptron d) (perceptronRates γ) :=
+  perceptron_rate d hγ</code></pre>
+      </div>
+      <p>The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Models/Linear.lean">Perceptron proof</a> takes probability over the sample and the independent choice of time. A <a href="bounds.html#sample-score">training-margin claim</a> would have to cover all qualifying weights and levels simultaneously. The mistake argument only follows the iterates of this learner.</p>
 
-      <h3 id="sgd-proof">SGD learns directly</h3>
-      <p>For <a href="bounds.html#sgd">one-pass averaged projected SGD</a>, the goal is <code>P.HasLearningRate A sgdLearningRate</code>. Fix a population minimizer <var>w<sup>★</sup></var>. We want a bound on <var>F(w̄<sub>m</sub>) − F(w<sup>★</sup>)</var>. Where do fresh examples enter the argument?</p>
-      <p>At step <var>t</var>, let <var>r<sub>t</sub> = f(w<sub>t</sub>,z<sub>t</sub>) − f(w<sup>★</sup>,z<sub>t</sub>)</var>. The projected subgradient inequality, summed from <var>1</var> to <var>m</var> with <var>w<sub>1</sub> = 0</var>, gives</p>
-      <div class="formula">
-        <var>(1/m) ∑<sub>t</sub> r<sub>t</sub></var>
-        <var>≤ ‖w<sup>★</sup>‖₂²/(2mη) + ηL²/2</var>.
+      <details>
+        <summary>What would prove the training-margin statement?</summary>
+        <p>Ask for a bound on <var>err<sub>D</sub>(w)</var> by the fraction of examples with normalized signed margin at most <var>γ</var>, plus <var>ε</var>. It must hold on one event for all vectors and all positive cutoffs whose rate threshold is met. If the minimum training margin exceeds <var>γ</var>, that fraction is zero. The library proves this implication in <code>linearMarginClaim_of_surrogate</code>. A specific rate still needs the simultaneous bound as an input.</p>
+      </details>
+
+      <h3 id="net-proof">SCO with a finite cover</h3>
+      <p>First recover the <a href="bounds.html#net-rate">uniform rate</a> without specifying an algorithm. Take a fixed <var>ε/4</var>-net of the unit ball with feasible centers. Apply the finite-class theorem at tolerance <var>ε/2</var> to the centers. Moving from any center to a point within <var>ε/4</var> changes each of the population and empirical risks by at most <var>ε/4</var>. The two errors sum to the remaining half of the budget.</p>
+      <p>In Lean, <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Models/StochasticConvexOptimization/Uniform.lean"><code>ConvexModel.uniform_of_net</code></a> takes the covering, range and Lipschitz proofs. To derive a learning guarantee for every ERM by the earlier argument, request both tails and use half the desired accuracy. Next we ask what we can prove without covering the domain.</p>
+
+      <h3 id="gd-proof">SCO with full-batch gradient descent</h3>
+      <p>Take the unit ball, start at zero and assume convex losses in <var>[0,1]</var> with selected subgradients of norm at most one. For <var>T</var> full-batch projected subgradient updates of constant step size <var>η &gt; 0</var>, the <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Models/StochasticConvexOptimization/GradientDescent.lean">GD proof</a> gives, on each sample,</p>
+      <div class="formula"><var>F̂<sub>m</sub>(w̄<sub>T</sub>) − inf<sub>w</sub> F̂<sub>m</sub>(w)</var> <var>≤ 1/(2Tη) + η/2</var>.</div>
+      <p>Here <var>w̄<sub>T</sub></var> averages the pre-update points. Taking <var>T = m</var> and <var>η = 1/√m</var> gives empirical suboptimality at most <var>1/√m</var>. The theorem <code>gd_inverseRoot_optimizationRate</code> supplies <code>hm</code> in the preceding transfer. We still need a gap proof <code>hg</code>.</p>
+
+      <h3 id="sgd-proof">SCO with one fresh example per step</h3>
+      <p>For <a href="bounds.html#sgd">one-pass projected SGD</a>, the descent inequality instead controls the average of <var>f(w<sub>t</sub>,z<sub>t</sub>) − f(w<sup>★</sup>,z<sub>t</sub>)</var> against a population minimizer. Each difference uses a fresh example and lies in <var>[−1,1]</var>. Conditional on the previous observations its mean is <var>F(w<sub>t</sub>) − F(w<sup>★</sup>)</var>.</p>
+      <p>Concentration of the sum around these conditional means and convexity give, with probability at least <var>1−δ</var>,</p>
+      <div class="formula"><var>F(w̄<sub>m</sub>) − F(w<sup>★</sup>)</var> <var>≤ 1/(2mη) + η/2</var> <var>+ √(2 log(1/δ)/m)</var>.</div>
+      <p>The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/adapters/last-iterate/SCOLastIterate.lean">LastIterate adapter</a> proves that the sampling law, projected updates and average agree with the imported run. The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/adapters/last-iterate/SCOLastIterate/Bounded.lean">bounded-loss proof</a> uses this correspondence. At <var>η = 1/√m</var> the conclusion is a learning rate for the specified learner.</p>
+      <div class="code-block">
+        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/eed3fd66e1c83bf18a26a44cd2524282eab197fe/adapters/last-iterate/lectures/sgd_code.lean">SGD application</a> in the LastIterate package</span><button type="button" data-copy="sgd-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="SGD learning proof in the optional adapter"><code id="sgd-code" data-adapter>import SCOLastIterate
+import SCOLastIterate.Bounded
+open LearningTheory LearningTheory.LastIterateAdapter
+
+variable {E Z : Type*} [NormedAddCommGroup E]
+  [InnerProductSpace ℝ E] [MeasurableSpace Z]
+  [MeasurableSpace E] [BorelSpace E] [ProperSpace E]
+  {M : ConvexModel E Z}
+
+theorem lectureSGD (U : ProjectedMethod M)
+    (h : Assumptions U 1 1)
+    (hb : ∀ (w : M.domain) z,
+      M.loss w.val z ∈ Set.Icc (0 : ℝ) 1) :
+    M.toProblem.HasLearningRate
+      (U.sgd inverseRootStep) (boundedSGDRate 1 1) :=
+  sgd_bounded_learning_rate U h hb zero_lt_one</code></pre>
       </div>
-      <p>The sum evaluates a different iterate on each fresh example. The training loss <var>F̂<sub>m</sub>(w̄<sub>m</sub>)</var> would evaluate the same averaged output on every example. This distinction is why the argument can succeed without an approximate ERM guarantee.</p>
-      <p>Conditional on the first <var>t−1</var> examples, <var>w<sub>t</sub></var> is fixed and <var>z<sub>t</sub></var> has law <var>D</var>. Thus <var>X<sub>t</sub> = F(w<sub>t</sub>) − F(w<sup>★</sup>) − r<sub>t</sub></var> has conditional mean zero. Lipschitzness on the ball gives <var>|X<sub>t</sub>| ≤ 4LR</var>. With probability at least <var>1−δ</var>, Azuma’s inequality gives</p>
-      <div class="formula">
-        <var>(1/m) ∑<sub>t</sub> X<sub>t</sub></var>
-        <var>≤ 4LR√(2 log(2/δ)/m)</var>.
-      </div>
-      <p>Add the bounds. Convexity gives <var>F(w̄<sub>m</sub>) ≤ (1/m) ∑<sub>t</sub> F(w<sub>t</sub>)</var>, which yields exactly the population guarantee used in <a href="bounds.html#sgd">Lecture 2</a>. For the running example, substituting <var>R = 1</var>, <var>L = 1/2</var> and <var>η = 2/√m</var> gives the stated learning rate.</p>
-      <p class="small">This is the mathematical proof in <a href="../sco/pdf/lecture_9.pdf#page=3">SCO Lecture 9, Theorem 9.2</a>. The library currently formalizes the algorithmic rate predicates and the ERM implications. A Lean proof of this SGD theorem remains a separate task.</p>
+      <p>In <code>Assumptions U 1 1</code> the first 1 bounds the norm of the selected subgradients and the second bounds the distance from the initial point to the minimizer set. For a concrete model, <code>h</code> must also establish measurability of the loss and updates, closedness of the domain and attainment of population minima. Changing the batching, steps or returned iterate requires checking which parts of this argument still apply. See <a href="../sco/pdf/lecture_9.pdf#page=3">SCO Lecture 9</a> for the fresh-example argument.</p>
     </section>
 
     <section aria-labelledby="review">
-      <h2 id="review">6. Read the statement and its assumptions</h2>
-      <p>Before compiling, the theorist reads the final declaration and follows its definitions. For the finite example, check the eight hypotheses, the 0–1 loss, the product sampling law, the quantifiers over <var>ε,δ,m,D</var>, and the single event that controls every hypothesis. Each supporting lemma needs a proof in the candidate or in its imports. Any <code>sorry</code> in a proof marks an obligation that has been left open.</p>
-      <p>The next lecture will take a complete proof candidate through compilation and show how Lean reports success or an unresolved obligation.</p>
+      <h2 id="review">6. Read the conclusion before checking the proof</h2>
+      <p>For the finite problem, <code>lectureERM</code> has no remaining hypotheses. For the Perceptron, the distribution restriction lives inside <code>perceptronExperiment</code>. For SGD, the model and oracle assumptions are arguments to the theorem. Check these choices against the question you asked. The next step is to verify that Lean accepts the claimed proofs and inspect their dependencies.</p>
     </section>
 
     <div class="guide-next">
       <a href="bounds.html">← Lecture 2 · Define a generalization bound</a>
-      <a href="./">Guide home →</a>
+      <a href="verify.html">Verify the proofs →</a>
     </div>
   </main>
 
   <footer>
-    <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a>
+    <a href="./">Guide home</a> · <a href="https://github.com/rlivni/learning_theory/tree/eed3fd66e1c83bf18a26a44cd2524282eab197fe/lectures/proof">Lean files for this lecture</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/eb56fa33168f411e37e406e9941c14a072d4070e">Lean source</a>
   </footer>
 </body>
 </html>

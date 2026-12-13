@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lecture 2 · Define a generalization bound — Learning Theory in Lean</title>
-  <meta name="description" content="Define uniform and sample-dependent gap bounds in Lean. Distinguish algorithm generalization, approximate ERM and learning. Obtain a direct learning rate for SGD.">
+  <meta name="description" content="Construct a rate before stating its guarantee. Compare uniform, margin, sample-dependent and algorithmic statements for a finite class, linear classifiers and SCO.">
   <link rel="canonical" href="https://rlivni.github.io/learning-theory/bounds.html">
   <link rel="stylesheet" href="../web-2010.css" media="(max-width: 42rem)">
   <link rel="stylesheet" href="guide.css">
@@ -13,7 +13,7 @@
 <body class="sco guide">
   <nav class="guide-top" aria-label="Site navigation">
     <a href="./">← Learning Theory in Lean</a>
-    <a class="right-link" href="problem.html">Lecture 1 · Define a learning problem</a>
+    <a class="right-link" href="proof.html">Lecture 3 →</a>
   </nav>
 
   <header class="guide-header">
@@ -21,440 +21,300 @@
     <p class="guide-byline">Lecture 2 · Learning Theory in Lean</p>
   </header>
 
-  <nav class="contents guide-contents" aria-label="In this lecture">
+  <nav class="contents guide-contents" aria-label="On this page">
     <a href="#rate">Rate</a>
     <a href="#uniform">Uniform convergence</a>
-    <a href="#margin">Perceptron</a>
-    <a href="#rate-hierarchy">Margin rates</a>
-    <a href="#sample-score">S-margin rates</a>
-    <a href="#algorithm">Algorithmic generalization</a>
-    <a href="#learning">Learning</a>
-    <a href="#sgd">Projected SGD</a>
+    <a href="#margin">Fixed scores</a>
+    <a href="#sample-score">Sample-dependent scores</a>
+    <a href="#algorithm">Algorithms</a>
+    <a href="#perceptron">Perceptron</a>
+    <a href="#sgd">GD and SGD</a>
   </nav>
 
   <main>
-    <p>We use the three problems from <a href="problem.html#examples">Lecture 1</a> with i.i.d. samples. Write <var>s</var> for a particular sample and <var>S∼D<sup>m</sup></var> for the random sample. Each claim below applies to every admissible <var>D</var>, accuracy <var>ε &gt; 0</var>, and failure probability <var>0 &lt; δ &lt; 1</var>.</p>
+    <p>Suppose we ask how many examples suffice for the eight hypotheses of <a href="problem.html#finite-class">Lecture 1</a>. With accuracy 0.1 and confidence 95%, we get several answers even for this one class. The difference is in what we require of the sample.</p>
 
     <section aria-labelledby="rate">
-      <h2 id="rate">Define one rate for eight hypotheses</h2>
-      <p>Fix the eight-hypothesis class. A <code>Rate</code> has type <code>ℝ → ℝ → ℕ</code>. Give it <var>ε</var> and <var>δ</var>, and it returns a proposed sample-size threshold. The statement we attach to that threshold determines whether we are bounding a generalization gap, empirical suboptimality or population excess loss. For a fixed finite class with <var>k ≥ 1</var> hypotheses, the standard one-sided formula is</p>
-      <div class="formula"><var>B<sub>k</sub>(ε,δ) = ⌈log(k/δ)/(2ε²)⌉</var>.</div>
-      <p>Set <var>k = 8</var> to define the rate for our class. The imports and declarations below are in <code>FiniteProblem.lean</code>, alongside <code>finiteClass</code> from Lecture 1.</p>
+      <h2 id="rate">1. Write down a rate</h2>
+      <p class="note"><strong>Ask Chat.</strong> Define the classical sample-size bound for the eight hypotheses. Keep the accuracy and confidence as variables. I want to see the function before we say what it guarantees.</p>
+      <p>A <code>Rate</code> is a function <code>ℝ → ℝ → ℕ</code>. Its arguments are the accuracy <var>ε</var> and the failure probability <var>δ</var>, in that order. For a finite class with <var>k</var> elements, consider</p>
+      <div class="formula"><var>N<sub>k</sub>(ε, δ)</var> = ⌈log(<var>k</var>/<var>δ</var>) / (2<var>ε</var>²)⌉.</div>
+      <p>Here and throughout, log is the natural logarithm. Set <var>k</var> to eight and leave <var>ε</var> and <var>δ</var> as variables. Here is how to define the resulting function from scratch and how to get it from the library.</p>
       <div class="code-block">
-        <div class="code-caption"><span>The formula and its specialization to eight hypotheses</span><button type="button" data-copy="upper-rate-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the one-sided finite-class rate"><code id="upper-rate-code">import LearningTheory.Models.BinaryClassification.Basic
-import LearningTheory.AlgorithmRates
-import Mathlib.Algebra.Order.Floor.Semiring
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
+        <div class="code-caption"><span>The same function written two ways</span><button type="button" data-copy="upper-rate-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="The same function written two ways"><code id="upper-rate-code">import LearningTheory.Standard
+open LearningTheory
 
-noncomputable def finiteUpperRate (k : ℕ) : LearningTheory.Rate :=
-  fun ε δ => ⌈Real.log ((k : ℝ) / δ) / (2 * ε ^ 2)⌉₊
+noncomputable def myRate : Rate :=
+  fun ε δ =&gt; ⌈Real.log (8 / δ) / (2 * ε ^ 2)⌉₊
 
-noncomputable def N8Upper : LearningTheory.Rate :=
+noncomputable def myRateFromLibrary : Rate :=
   finiteUpperRate 8</code></pre>
       </div>
-      <p><code>finiteUpperRate 8</code> fills in the class size. The resulting function <code>N8Upper</code> still expects <code>ε</code> and <code>δ</code>. The notation <code>⌈·⌉₊</code> rounds the threshold up to a natural number.</p>
+      <p><code>fun ε δ =&gt;</code> introduces a function of two variables. <code>⌈·⌉₊</code> rounds up to a natural number. <code>noncomputable</code> lets us define the function using the exact real logarithm. The library calls this specialization <code>N8Upper</code>. At <var>ε = 0.1</var> and <var>δ = 0.05</var> it gives <strong>254</strong>.</p>
+      <p>So far we have defined a number for each pair of parameters. What should happen when we reach that number?</p>
     </section>
 
     <section aria-labelledby="uniform">
-      <h2 id="uniform">State the uniform-convergence claim</h2>
-      <p>Let <var>Δ<sub>D,s</sub>(h) = L<sub>D</sub>(h) − L<sub>s</sub>(h)</var> be the population loss minus the empirical loss. A one-sided uniform-convergence claim with rate <var>N</var> says that for each positive <var>m ≥ N(ε,δ)</var>,</p>
-      <div class="formula">
-        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ ∀ h ∈ H,</var>
-        <var>Δ<sub>D,S</sub>(h) ≤ ε ] ≥ 1 − δ</var>.
-      </div>
-      <p>For <code>N8Upper</code>, the event requires the inequality for all eight hypotheses on the same sample. For linear classifiers the quantifier covers every <var>w ∈ ℝ<sup>d</sup></var>. In SCO it covers every feasible <var>w ∈ W</var>, with gap <var>F(w) − F̂<sub>m</sub>(w)</var>.</p>
-
-      <h3 id="finite-rate">The two-sided version used in Lecture 3</h3>
-      <p>Replace <var>Δ</var> by <var>|Δ|</var> inside the event. The two-sided finite-class formula for eight hypotheses uses <var>log(16/δ)</var>. The library's <code>uniformConvergence</code> defines this two-sided property.</p>
+      <h2 id="uniform">2. State the uniform guarantee</h2>
+      <p>Write Δ<sub><var>D,S</var></sub>(<var>h</var>) = <var>L<sub>D</sub>(h)</var> − <var>L<sub>S</sub>(h)</var>. For classification this is <var>err<sub>D</sub>(h)</var> − <var>err<sub>S</sub>(h)</var>. In SCO it is <var>F(w)</var> − <var>F̂<sub>m</sub>(w)</var>.</p>
+      <p>We want one upper bound for <em>all</em> the hypotheses. For every <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, positive integer <var>m ≥ N(ε, δ)</var> and admissible law <var>D</var>, we require</p>
+      <div class="formula">ℙ*<sub><var>S∼Dᵐ</var></sub> { ∃ <var>h ∈ H</var> such that Δ<sub><var>D,S</var></sub>(<var>h</var>) &gt; <var>ε</var> } ≤ <var>δ</var>.</div>
+      <p>The star denotes outer probability. In the finite example this is ordinary probability. We quantify over <var>h</var> inside the event, so the guarantee applies to a hypothesis selected after seeing the sample.</p>
       <div class="code-block">
-        <div class="code-caption"><span>The two-sided rate and the proposition about it</span><button type="button" data-copy="n8-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Two-sided rate and its Lean proposition"><code id="n8-code">noncomputable def N8 : LearningTheory.Rate :=
-  fun ε δ => ⌈Real.log (16 / δ) / (2 * ε ^ 2)⌉₊
+        <div class="code-caption"><span>Two propositions about the same class</span><button type="button" data-copy="uniform-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Two propositions about the same class"><code id="uniform-code">import LearningTheory.Standard
+open LearningTheory
 
-def FiniteUniformRate (N : LearningTheory.Rate) : Prop :=
-  (LearningTheory.uniformConvergence finiteClass).HasRate N</code></pre>
+def upperClaim : Prop :=
+  finiteClass.HasRate N8Upper
+
+def absoluteClaim : Prop :=
+  finiteClass.HasRate N8 (twoSided := true)</code></pre>
       </div>
-      <p><code>N8</code> gives a number for each pair <var>(ε,δ)</var>. Applying <code>HasRate</code> to the chosen property and <code>N8</code> produces the proposition <code>FiniteUniformRate N8</code>. The library supplies the quantifiers over accuracy, confidence, sample size and admissible distributions. <a href="proof.html#target">Lecture 3 constructs the proof</a>.</p>
-      <p class="small">The CLT notes use a strict inequality for the absolute gap. SCO and the Lean definition use a weak inequality. <a href="../clt/pdf/lecture_2.pdf">CLT, Definition 2.3</a> · <a href="../sco/pdf/lecture_5.pdf">SCO, Definition 5.5</a></p>
+      <p><code>Prop</code> is Lean’s type of mathematical statements. Both lines define statements. Constructing evidence for them is the subject of <a href="proof.html#target">Lecture 3</a>.</p>
+      <h3 id="finite-rate">Which direction of the gap?</h3>
+      <p>The upper gap is the default in both <code>P.HasRate N</code> and <code>(uniformConvergence P).HasRate N</code>. To control |Δ<sub><var>D,S</var></sub>(<var>h</var>)|, use <code>twoSided := true</code>. The library’s two-sided rate for eight hypotheses is <code>N8 := finiteUpperRate 16</code>. The same accuracy and confidence now give <strong>289</strong>.</p>
+      <p class="small">The Lean statements use a weak inequality for the gap, as in <a href="../sco/pdf/lecture_5.pdf">SCO Lecture 5</a>. Compare the strict inequality in <a href="../clt/pdf/lecture_2.pdf">CLT Lecture 2</a>. See <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Bounds/Margin.lean">the definitions of the gap bounds</a>.</p>
+      <h3 id="family">A rate for an indexed family</h3>
+      <p>Suppose we replace three inputs by <var>d</var>. First choose <var>d</var>, which fixes the class of 2<sup><var>d</var></sup> maps. We have an ordinary rate again. We can state the whole family of bounds in one line.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>One claim for every input size</span><button type="button" data-copy="family-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="One claim for every input size"><code id="family-code">import LearningTheory
+open LearningTheory
+
+def familyClaim : Prop :=
+  ∀ d, (binaryFamily d).HasRate (finiteUpperRate (2 ^ d))</code></pre>
+      </div>
+      <p>The family interface writes the same request as <code>HasFamilyRate (booleanTheory.uniform false) (fun d =&gt; finiteUpperRate (2 ^ d))</code>. The flag <code>false</code> selects the upper gap. Each <var>d</var> specifies a different problem. Next we keep the problem fixed and vary which hypotheses the bound covers.</p>
     </section>
 
     <section aria-labelledby="margin">
-      <h2 id="margin">From Rate to MarginRate</h2>
-      <p>For a finite class we supplied <code>N : Rate</code> and obtained the sample size <code>N ε δ</code>. For linear classifiers we would like a different rate for each margin <var>γ</var>. Write <var>Γ</var> for the set of possible indices. In Lean we can use any type for <code>Γ</code>.</p>
+      <h2 id="margin">3. Let a score determine the applicable rate</h2>
+      <p class="note"><strong>Ask Chat.</strong> For <a href="problem.html#linear-class">linear classifiers</a>, can we state a bound that depends on which coordinates the fitted vector uses? I want to choose the coordinate set after training.</p>
+      <p>Let <var>I</var> be a proposed set of coordinates. The score of a weight vector is the set of its nonzero coordinates, <var>ρ(w) = {i ∣ w<sub>i</sub> ≠ 0}</var>. It qualifies at level <var>I</var> if <var>ρ(w) ⊆ I</var>.</p>
+      <h3 id="set-score">Construct a family of rates</h3>
+      <p>Use Γ for the set of levels. The definition of <code>MarginRate Γ</code> is <code>Γ → Rate</code>. Given a level <var>γ</var>, the expression <code>B γ</code> has the same type as <code>N8Upper</code>. Only then do we supply <var>ε</var> and <var>δ</var>. In our example Γ consists of subsets of the <var>d</var> coordinates.</p>
       <div class="code-block">
-        <div class="code-caption"><span>Proposed addition to LearningTheory</span><button type="button" data-copy="margin-type-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the MarginRate type"><code id="margin-type-code">namespace LearningTheory
-abbrev MarginRate (Γ : Type*) := Γ → Rate
-end LearningTheory</code></pre>
-      </div>
-      <p>For <code>B : MarginRate Γ</code>, the expression <code>B γ</code> has type <code>Rate</code>. Applying it to accuracy and failure probability gives the sample size <code>(B γ) ε δ</code>. For Perceptron we take <code>Γ = ℝ</code> and use the rate at positive margins.</p>
+        <div class="code-caption"><span>A fixed score with a set-valued index</span><button type="button" data-copy="fixed-score-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="A fixed score with a set-valued index"><code id="fixed-score-code">import LearningTheory.Models.Linear
+open LearningTheory
 
-      <h3>The Perceptron example</h3>
-      <p>Return to the <a href="problem.html#linear-class">linear classifiers</a> <var>f<sub>w</sub>(x) = sgn(w · x)</var>. Suppose <var>‖x‖₂ ≤ 1</var> almost surely. How many examples does Perceptron need if a unit vector separates the distribution with margin <var>1/2</var>?</p>
-
-      <p>More generally, fix <var>0 &lt; γ ≤ 1</var>. Assume there is a vector <var>w<sup>★</sup></var> of norm at most one with <var>y(w<sup>★</sup> · x) ≥ γ</var> almost surely under <var>D</var>. This is the <a href="problem.html#distributions">restriction on the distribution from Lecture 1</a>.</p>
-      <p>Start at <var>w<sub>0</sub> = 0</var>. At step <var>i</var>, predict <var>sgn(w<sub>i−1</sub> · x<sub>i</sub>)</var>, with <var>sgn(0) = +1</var>. Add <var>y<sub>i</sub>x<sub>i</sub></var> to the weight on a mistake. The mistake bound is <var>1/γ²</var>. For the population-error guarantee, choose <var>T</var> uniformly from <var>{0,…,m−1}</var>, independently of the sample, and return the classifier with weight <var>w<sub>T</sub></var>. <a href="../clt/pdf/lecture_6.pdf#page=4">CLT Lecture 6, Theorems 6.1 and 6.2</a></p>
-
-      <h3>Turn the error bound into a rate</h3>
-      <p>Under the separation assumption the optimal error is zero. This makes the following a learning guarantee. Theorem 6.2 bounds the population error of this output by <var>1/(δγ²m)</var> with probability at least <var>1−δ</var> over <var>(S,T)</var>. At margin <var>1/2</var>, we want <var>4/(δm) ≤ ε</var>. Solving for <var>m</var> gives an ordinary two-input rate.</p>
-      <div class="formula"><var>N<sub>1/2</sub>(ε,δ) = ⌈4/(εδ)⌉</var>.</div>
-      <p>For general <var>γ</var>, replace <var>4</var> by the mistake bound <var>1/γ²</var>. The resulting family assigns one <code>Rate</code> to each margin assumption. The input radius and margin determine the mistake bound in every dimension.</p>
-      <div class="formula"><var>N<sub>γ</sub>(ε,δ) = ⌈1/(δγ²ε)⌉</var>.</div>
-      <div class="code-block">
-        <div class="code-caption"><span>A family of Perceptron rates and its value at margin 1/2</span><button type="button" data-copy="margin-rate-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean declarations of the Perceptron rates"><code id="margin-rate-code">noncomputable def perceptronRates : LearningTheory.MarginRate ℝ :=
-  fun γ => fun ε δ => ⌈1 / (δ * γ ^ 2 * ε)⌉₊
-
-noncomputable def rateAtHalf : LearningTheory.Rate :=
-  perceptronRates (1 / 2)</code></pre>
-      </div>
-      <p>For each <var>D</var> satisfying the margin assumption and each positive <var>m ≥ N<sub>γ</sub>(ε,δ)</var>, the claim is</p>
-      <div class="formula"><var>ℙ<sub>S,T</sub>[ err<sub>D</sub>(w<sub>T</sub>) ≤ ε ] ≥ 1 − δ</var>.</div>
-      <p>For example, <code>rateAtHalf</code> at <var>ε = 0.1</var> and <var>δ = 0.05</var> gives <var>800</var> examples. At this sample size the returned classifier has population error at most <var>10%</var> with probability at least <var>95%</var>.</p>
-
-    </section>
-
-    <section aria-labelledby="rate-hierarchy">
-      <h2 id="rate-hierarchy">Three ways to state a generalization bound</h2>
-      <p>Perceptron gives a guarantee for one random iterate under a margin assumption on <var>D</var>. Now return to the generalization gap. We want to control it for every weight <var>w</var>, and we would like the bound to reflect what we know about <var>w</var>.</p>
-      <p>We propose the following three statements. Each row is a special case of the row below it. The letter <var>S</var> in <code>HasSMarginRate</code> refers to the training sample.</p>
-      <table class="guide-table rate-table">
-        <thead><tr><th scope="col">What determines the bound?</th><th scope="col">Proposed statement</th></tr></thead>
-        <tbody>
-          <tr><td>One rate <var>N</var> for all weights</td><td><code>P.HasRate N</code></td></tr>
-          <tr><td>A fixed score <var>ρ(w)</var> and rates <var>B<sub>γ</sub></var></td><td><code>P.HasMarginRate ρ B</code></td></tr>
-          <tr><td>A score <var>ρ(S,w)</var> and rates <var>B<sub>S,γ</sub></var> that may use the sample</td><td><code>P.HasSMarginRate ρS BS</code></td></tr>
-        </tbody>
-      </table>
-      <p>Each expression has type <code>Prop</code>. It specifies a one-sided bound by default. Adding <code>(twoSided := true)</code> asks for an absolute gap. The definitions supply the quantifiers. A proof is a separate object.</p>
-
-      <h3 id="zero-score">One rate for all eight hypotheses</h3>
-      <p>Start with <code>finiteClass.HasRate N8Upper</code>. How can we express that same claim using a score? Take <var>Γ = {0}</var>, set <var>ρ(w) = 0</var> for every <var>w</var>, and put <var>B<sub>0</sub> = N8Upper</var>. A weight qualifies at index <var>γ</var> when <var>ρ(w) = γ</var>. Every one of the eight hypotheses qualifies at the only index, zero.</p>
-      <div class="code-block">
-        <div class="code-caption"><span>Two ways to state the same one-sided bound</span><button type="button" data-copy="zero-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Ordinary uniform convergence as a margin statement"><code id="zero-code">def eightUpper : Prop :=
-  finiteClass.HasRate N8Upper
-
-def eightAsMargin : Prop :=
-  finiteClass.HasMarginRate
-    (fun _ => (0 : Fin 1))
-    (fun _ => N8Upper)</code></pre>
-      </div>
-      <p><code>Fin 1</code> is the type whose only element is <code>0</code>. The first function returns zero for every hypothesis. The second returns our rate at that index. A strict comparison such as <var>ρ(w) &gt; 0</var> would exclude every hypothesis here.</p>
-      <p class="small"><code>P.HasRate</code> is proposed shorthand for uniform convergence. The library already has <code>G.HasRate</code> for a general property <code>G</code>. In particular, <code>P.HasRate N (twoSided := true)</code> expresses the same bound as <code>(uniformConvergence P).HasRate N</code> in Lecture 3.</p>
-
-      <h3 id="set-score">A score can be a set</h3>
-      <p>For a linear classifier, suppose we want a separate rate for each set of coordinates the weight may use. Define</p>
-      <div class="formula"><var>ρ(w) =</var> <var>{ i ∈ {1,…,d} ∣ w<sub>i</sub> ≠ 0 }</var>.</div>
-      <p>Two weights can use the same number of coordinates and still have different scores. For example, a weight with support <var>{1,3}</var> should qualify for the bound indexed by <var>I = {1,2,3}</var>. Here the test is <var>ρ(w) ⊆ I</var>. We supply that test as <code>covers</code>, taking the index first and the score second.</p>
-      <div class="code-block">
-        <div class="code-caption"><span>A sample-independent margin statement</span><button type="button" data-copy="support-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Set-valued support score and corresponding claim"><code id="support-code">open LearningTheory
-
-def weightSupport (d : ℕ) (w : E d) : Set (Fin d) :=
-  {i | w i ≠ 0}
-
-def supportClaim (d : ℕ) (B : MarginRate (Set (Fin d))) : Prop :=
+def coordinateClaim (d : ℕ)
+    (B : MarginRate (Set (Fin d))) : Prop :=
   (linearClass d).HasMarginRate (weightSupport d) B
-    (covers := fun I J => J ⊆ I)</code></pre>
+    (covers := fun I J =&gt; J ⊆ I)</code></pre>
       </div>
-      <p><code>Set (Fin d)</code> means the subsets of the <var>d</var> coordinate indices. Lean numbers those coordinates from zero. The statement covers all qualifying pairs <var>(I,w)</var> on the same sample. Neither the score function nor the rate family reads that sample.</p>
-      <p>The score can take values in <em>any</em> type <var>Γ</var>. By default <code>covers γ a</code> means <var>a = γ</var>. A different test can be any relation on <var>Γ</var>. We only need an order when the particular test uses one.</p>
+      <p>The function <code>covers</code> takes the proposed level first and the observed score second. Here <var>w</var> with support {0, 2} qualifies for both {0, 2} and {0, 1, 2}. The type Γ needs no order. By default <code>covers γ a</code> means <var>a = γ</var>.</p>
+      <p>For every <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, positive <var>m</var> and admissible <var>D</var>, the margin statement bounds the probability of the following failure.</p>
+      <div class="formula">ℙ*<sub><var>S∼Dᵐ</var></sub> { ∃ <var>I, w</var> with <var>ρ(w) ⊆ I</var>,<br>
+        <span class="formula-event"><var>B(I, ε, δ) ≤ m</var> and Δ<sub><var>D,S</var></sub>(<var>w</var>) &gt; <var>ε</var> } ≤ <var>δ</var>.</span></div>
+      <p>We can choose <var>I</var> after inspecting the fitted vector because the event covers every pair <var>(I,w)</var>. Separate confidence statements for each fixed <var>I</var> would leave that choice unjustified. The expression above leaves <var>B</var> as a parameter. Finding a useful <var>B</var> is a mathematical question.</p>
+      <h3 id="zero-score">Recover uniform convergence</h3>
+      <p>Take Γ = {0}, set <var>ρ(h) = 0</var> for all <var>h</var>, and put <var>B(0) = N</var>. Every hypothesis qualifies by equality at the unique level. Lean writes this one-element type as <code>Fin 1</code>.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>The uniform claim expressed as a margin claim</span><button type="button" data-copy="zero-score-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="The uniform claim expressed as a margin claim"><code id="zero-score-code">import LearningTheory.Standard
+open LearningTheory
+
+def zeroScoreClaim : Prop :=
+  finiteClass.HasMarginRate
+    (fun _ =&gt; (0 : Fin 1)) (fun _ =&gt; N8Upper)</code></pre>
+      </div>
     </section>
 
     <section aria-labelledby="sample-score">
-      <h2 id="sample-score">An S-margin rate can use the sample</h2>
-      <p>Keep the linear classifiers. A weight has the same support on every sample, but its smallest signed margin can change when we replace even one observation. Let <code>boundedLinear d</code> be the problem from Lecture 1 with <var>‖x‖₂ ≤ 1</var> almost surely. For <var>w ≠ 0</var> use the score</p>
-      <div class="formula"><var>ρ<sub>m</sub>(s,w) =</var> <var>min<sub>1≤i≤m</sub> y<sub>i</sub>(w · x<sub>i</sub>)/‖w‖₂</var>.</div>
-      <p>Set <var>ρ<sub>m</sub>(s,0) = 0</var>. At a positive cutoff <var>γ</var>, a weight qualifies if <var>ρ<sub>m</sub>(s,w) &gt; γ</var>. It then has zero training error, so a bound on its gap is a bound on its population error.</p>
-
-      <h3>Which functions can use the sample?</h3>
-      <p>We allow the score, the rate, or both to depend on <var>s</var>. We specify the functions before drawing the sample. The argument <code>m</code> gives its size and <code>Sample Z m</code> is a sample of that size from <var>Z</var>.</p>
+      <h2 id="sample-score">4. Allow the score or the threshold to use S</h2>
+      <p class="note"><strong>Ask Chat.</strong> Now suppose I can compute the margin of my classifier on the training sample. How would I state a single bound that lets me choose both the vector and the margin cutoff after seeing the data?</p>
+      <p>For fixed <var>w</var>, the support stays the same on every sample. The smallest signed margin of that vector can change when a single example changes. On the unit ball, for <var>w ≠ 0</var>, let</p>
+      <div class="formula"><var>ρ<sub>S</sub>(w)</var> = min<sub>1 ≤ <var>i</var> ≤ <var>m</var></sub> <var>y<sub>i</sub></var> ⟨<var>w, x<sub>i</sub></var>⟩ / ‖<var>w</var>‖₂.</div>
+      <p>The score at zero is zero. At a positive cutoff <var>γ</var>, require <var>γ &lt; ρ<sub>S</sub>(w)</var>. Every qualifying weight has zero training error, so an upper gap bound gives a population error bound.</p>
       <div class="code-block">
-        <div class="code-caption"><span>Proposed sample-dependent score and rate types</span><button type="button" data-copy="s-types-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean sample-dependent score and rate definitions"><code id="s-types-code">namespace LearningTheory
+        <div class="code-caption"><span>Use the training margin with a fixed family B</span><button type="button" data-copy="margin-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Use the training margin with a fixed family B"><code id="margin-code">import LearningTheory.Models.Linear
+open LearningTheory
 
-abbrev SMargin (H Z Γ : Type*) :=
-  (m : ℕ) → Sample Z m → H → Γ
-
-abbrev SMarginRate (Z Γ : Type*) :=
-  (m : ℕ) → Sample Z m → MarginRate Γ
-
-end LearningTheory</code></pre>
+def trainingClaim (d : ℕ) (B : MarginRate ℝ) : Prop :=
+  (boundedLinear d).HasSMarginRate (trainingMargin d)
+    (fun _ _ =&gt; B) (covers := fun γ a =&gt; 0 &lt; γ ∧ γ &lt; a)</code></pre>
       </div>
-      <p>After we supply <code>m</code> and <code>s</code>, <code>ρS m s</code> assigns each weight a score and <code>BS m s</code> is an ordinary family of rates. Thus <code>BS m s γ ε δ</code> is a natural number.</p>
+      <p><code>SMarginRate Z Γ</code> takes a size <var>m</var> and a sample <var>s</var> of that size and returns a <code>MarginRate Γ</code>. In <code>fun _ _ =&gt; B</code> the two underscores ignore the size and sample. The score still depends on them.</p>
+      <h3 id="s-event">The full sample-dependent statement</h3>
+      <p>Let <var>C</var> be the qualification rule, and allow both <var>ρ<sub>S</sub></var> and <var>B<sub>S</sub></var> to use the observations. Fix the two functions before drawing the sample. For each <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, positive <var>m</var> and admissible <var>D</var>, <code>P.HasSMarginRate</code> requires</p>
+      <div class="formula">ℙ*<sub><var>S∼Dᵐ</var></sub> { ∃ <var>γ, h</var> such that <var>C(γ, ρ<sub>S</sub>(h))</var>,<br>
+        <span class="formula-event"><var>B<sub>S</sub>(γ, ε, δ) ≤ m</var> and Δ<sub><var>D,S</var></sub>(<var>h</var>) &gt; <var>ε</var> } ≤ <var>δ</var>.</span></div>
+      <p>For the training margin above, a failure is a sample admitting even one pair <var>(γ,w)</var> with <var>0 &lt; γ &lt; ρ<sub>S</sub>(w)</var>, <var>m ≥ B(γ,ε,δ)</var> and <var>err<sub>D</sub>(w) &gt; ε</var>. This includes a vector computed by any algorithm.</p>
+      <p>The size test belongs <em>inside</em> the event because it can depend on <var>S</var>. The probability is over the original draw of the whole sample. There is no conditioning on whether a hypothesis qualifies.</p>
+      <h3 id="sample-threshold">What do we gain on eight hypotheses?</h3>
+      <p>Ask for a faster bound for classifiers with no training mistakes, while retaining a guarantee for the others. Let the score be a Boolean recording consistency. Here is a concrete family of two rates.</p>
       <div class="code-block">
-        <div class="code-caption"><span>Use the training margin with either kind of threshold</span><button type="button" data-copy="linear-claim-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="S-margin statement for linear classifiers"><code id="linear-claim-code">open LearningTheory
+        <div class="code-caption"><span>Two ordinary rates selected by a training statistic</span><button type="button" data-copy="adaptive-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Two ordinary rates selected by a training statistic"><code id="adaptive-code">import LearningTheory.Standard
+open LearningTheory
 
-def linearMarginClaim (d : ℕ)
-    (BS : SMarginRate (E d × Bool) ℝ) : Prop :=
-  (boundedLinear d).HasSMarginRate (trainingMargin d) BS
-    (covers := fun γ a => 0 &lt; γ ∧ γ &lt; a)
+noncomputable def twoRates : MarginRate Bool :=
+  fun fits ε δ =&gt;
+    if fits then finiteConsistentRate 8 ε (δ / 2)
+    else finiteUpperRate 8 ε (δ / 2)
 
-def fixedThresholdClaim (d : ℕ) (B : MarginRate ℝ) : Prop :=
-  linearMarginClaim d (fun _ _ => B)</code></pre>
+def adaptiveClaim : Prop :=
+  finiteClass.HasSMarginRate (consistentScore finiteClass)
+    (fun _ _ =&gt; twoRates)</code></pre>
       </div>
-      <p>In <code>fixedThresholdClaim</code> the two underscores tell Lean to ignore the size and sample when choosing the rate family. The score still uses the sample. This claim would cover every qualifying weight, even for a distribution with no separating hyperplane.</p>
+      <p>For <var>ε = 0.1</var> and <var>δ = 0.05</var>, compare the thresholds. Each of the last two rows uses half the failure budget and belongs to one simultaneous claim.</p>
+      <table class="guide-table">
+        <thead><tr><th scope="col">Which hypotheses?</th><th scope="col">Upper gap threshold</th><th scope="col">Examples</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">All eight, ordinary UC</th><td>⌈log(8/δ) / (2ε²)⌉</td><td>254</td></tr>
+          <tr><th scope="row">Adaptive, consistent</th><td>⌈log(16/δ) / ε⌉</td><td>58</td></tr>
+          <tr><th scope="row">Adaptive, remaining</th><td>⌈log(16/δ) / (2ε²)⌉</td><td>289</td></tr>
+        </tbody>
+      </table>
+      <p>At <var>m = 100</var> the adaptive claim covers every consistent hypothesis. If no such hypothesis exists, it gives no conclusion at that size. The underlying problem still allows noisy labels. Restricting to <code>finiteClass.realizable</code> would change the allowed laws.</p>
+      <details>
+        <summary>Can the rate itself read the sample?</summary>
+        <p>Yes. Index by a hypothesis <var>g</var>, use the fixed score <var>ρ(h) = h</var> and test equality. Now the function that returns a rate can inspect how <var>g</var> performed on <var>S</var>. This expresses the same two branches with the data dependence moved into the threshold.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>A sample-dependent threshold with a fixed identity score</span><button type="button" data-copy="threshold-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="A sample-dependent threshold with a fixed identity score"><code id="threshold-code">import LearningTheory.Standard
+open LearningTheory
 
-      <h3 id="sample-threshold">What if the rate itself depends on the sample?</h3>
-      <p>Return to the eight hypotheses. We would like a smaller sample-size threshold for a hypothesis that makes no training errors. Take <var>Γ = H</var> and <var>ρ(h) = h</var>. The score is fixed. At index <var>h</var>, the rate checks whether <var>h</var> fits the observed sample.</p>
-      <div class="formula">
-        If <var>err<sub>s</sub>(h) = 0</var>, use <var>B<sub>s,h</sub>(ε,δ) =</var> <var>⌈log(16/δ)/ε⌉</var>.<br>
-        Otherwise use <var>B<sub>s,h</sub>(ε,δ) =</var> <var>⌈log(16/δ)/(2ε²)⌉</var>.
+def thresholdClaim : Prop :=
+  finiteClass.HasSMarginRate (fun _ _ h =&gt; h)
+    (fun m s g =&gt; finiteAdaptiveRate 8
+      (consistentScore finiteClass m s g))</code></pre>
       </div>
-      <p>Each branch uses half the failure budget, giving <var>8/(δ/2) = 16/δ</var> inside the logarithm. At <var>ε = 0.1</var> and <var>δ = 0.05</var>, the two thresholds are <strong>58</strong> and <strong>289</strong>. With 100 examples, the statement covers every consistent hypothesis. With 289 examples it covers all eight.</p>
-      <details>
-        <summary>Lean definition of the two thresholds and the claim</summary>
-        <div class="code-block">
-          <div class="code-caption"><span>A fixed score and a sample-dependent rate in FiniteProblem.lean</span><button type="button" data-copy="adaptive-eight-code" hidden>Copy Lean</button></div>
-          <pre tabindex="0" aria-label="Sample-dependent thresholds for eight hypotheses"><code id="adaptive-eight-code">open LearningTheory
-
-noncomputable def eightSampleRate :
-    SMarginRate (Fin 3 × Bool) (Fin 3 → Bool) :=
-  fun m s h ε δ =>
-    if ∀ i : Fin m, h (s i).1 = (s i).2 then
-      ⌈Real.log (16 / δ) / ε⌉₊
-    else
-      N8Upper ε (δ / 2)
-
-def eightSampleClaim : Prop :=
-  finiteClass.HasSMarginRate (fun _ _ h => h) eightSampleRate</code></pre>
-        </div>
-        <p>Equality is the default test, so the rate indexed by <var>h</var> applies to that hypothesis. The single probability statement includes all eight hypotheses and both branches of the rule.</p>
       </details>
-
-      <h3 id="s-event">What does HasSMarginRate assert?</h3>
-      <p>Write <var>C(γ,a)</var> for <code>covers γ a</code>. For each admissible <var>D</var>, accuracy <var>ε &gt; 0</var>, failure probability <var>0 &lt; δ &lt; 1</var> and fixed size <var>m ≥ 1</var>, the claim is</p>
-      <div class="formula">
-        <var>ℙ<sub>S∼D<sup>m</sup></sub>[</var>
-        <div class="formula-event">
-          for every <var>γ ∈ Γ</var> and every <var>w ∈ H</var>,<br>
-          if <var>C(γ, ρ<sub>m</sub>(S,w))</var> and <var>m ≥ B<sub>S,γ</sub>(ε,δ)</var>,<br>
-          then <var>Δ<sub>D,S</sub>(w) ≤ ε</var>
-        </div>
-        <var>] ≥ 1 − δ</var>.
-      </div>
-      <p>Both tests are inside the probability because either can depend on <var>S</var>. The event covers every qualifying pair <var>(γ,w)</var> simultaneously. We may therefore choose the weight and the index after seeing the sample.</p>
-      <p>For example, if a linear classifier has training margin <var>0.4</var>, we can use <var>γ = 0.3</var> whenever the sample meets the threshold for <var>0.3</var>. We can also use any other qualifying cutoff on that same sample.</p>
-      <div class="note">
-        <p><strong>When is this an ordinary margin bound?</strong> If there is a single pair <var>(ρ,B)</var> such that for every size <var>m</var> and every sample <var>s</var>,</p>
-        <p><var>ρ<sub>m</sub>(s,w) = ρ(w)</var> for all <var>w</var> and <var>B<sub>s,γ</sub> = B<sub>γ</sub></var> for all <var>γ</var>,</p>
-        <p>we obtain <code>P.HasMarginRate ρ B</code> with the same test. “Every sample” refers to the score and rate being unchanged. The gap guarantee still holds with probability at least <var>1−δ</var>.</p>
-      </div>
+      <h3 id="rate-hierarchy">How the three definitions fit together</h3>
+      <table class="guide-table rate-table">
+        <thead><tr><th scope="col">Statement</th><th scope="col">What may vary</th></tr></thead>
+        <tbody>
+          <tr><td><code>P.HasRate N</code></td><td>One fixed rate for all hypotheses.</td></tr>
+          <tr><td><code>P.HasMarginRate ρ B</code></td><td>One rate per level. The score and rates are fixed across samples.</td></tr>
+          <tr><td><code>P.HasSMarginRate ρS BS</code></td><td>The score, the rate, or both may depend on the training sample.</td></tr>
+        </tbody>
+      </table>
+      <p>Each row is a special case of the row below. To package these restrictions as part of a type, the library supplies <code>UniformRule</code>, <code>MarginRule</code> and <code>SMarginRule</code>. The two-sided option is available throughout.</p>
       <details>
-        <summary>Why check how often the threshold is met?</summary>
-        <p>A rule that always returns <var>m+1</var> as the required size makes the implication true on every sample and certifies no weight. For a useful sample-dependent bound, we also care how often the observed sample meets its threshold. The statement is for each fixed <var>m</var>. Choosing when to stop sampling would need an additional argument.</p>
-      </details>
-      <details>
-        <summary>How the three proposed Lean definitions fit together</summary>
-        <p>The probability statement occurs once, in <code>HasSMarginRate</code>. The library’s <code>failureProb</code> measures the outer probability of the complement of the displayed event. The next two definitions specialize the first one.</p>
-        <div class="code-block">
-          <div class="code-caption"><span>One probability statement and two special cases</span><button type="button" data-copy="margin-code" hidden>Copy Lean</button></div>
-          <pre tabindex="0" aria-label="Lean statements for sample-dependent, fixed and uniform bounds"><code id="margin-code">namespace LearningTheory
-
-variable {H Z : Type*} {Γ : Type*} [MeasurableSpace Z]
-
-def Problem.HasSMarginRate (P : Problem H Z)
-    (ρS : SMargin H Z Γ) (BS : SMarginRate Z Γ)
-    (covers : Γ → Γ → Prop := fun γ a => a = γ)
-    (twoSided : Bool := false) : Prop :=
-  ∀ ε δ : ℝ, 0 &lt; ε → 0 &lt; δ → δ &lt; 1 →
-    ∀ m : ℕ, 0 &lt; m → ∀ D, Admissible P D →
-      failureProb D (fun s : Sample Z m =>
-        ∀ γ : Γ, ∀ w : H, covers γ (ρS m s w) →
-          BS m s γ ε δ ≤ m →
-            populationRisk P D w ≤ empiricalRisk P s w + ε ∧
-            (twoSided = true →
-              empiricalRisk P s w ≤ populationRisk P D w + ε)) ≤
-        ENNReal.ofReal δ
-
-def Problem.HasMarginRate (P : Problem H Z)
-    (ρ : H → Γ) (B : MarginRate Γ)
-    (covers : Γ → Γ → Prop := fun γ a => a = γ)
-    (twoSided : Bool := false) : Prop :=
-  P.HasSMarginRate (fun _ _ => ρ) (fun _ _ => B) covers twoSided
-
-def Problem.HasRate (P : Problem H Z) (N : Rate)
-    (twoSided : Bool := false) : Prop :=
-  P.HasMarginRate (fun _ => (0 : Fin 1)) (fun _ => N)
-    (twoSided := twoSided)
-
-end LearningTheory</code></pre>
-        </div>
-      </details>
-      <details>
-        <summary>How the proposal represents the subtypes in Lean</summary>
-        <p>A rate by itself gives sample sizes. The full rule also contains the score and the test. The notation <code>{r : T // condition}</code> means a value <code>r</code> of type <code>T</code> together with evidence that the condition holds. The following subtypes describe exactly the rules used by the two shorter calls.</p>
-        <div class="code-block">
-          <div class="code-caption"><span>Sample-independent rules and their uniform special case</span><button type="button" data-copy="subtype-code" hidden>Copy Lean</button></div>
-          <pre tabindex="0" aria-label="Subtypes for fixed and uniform rules"><code id="subtype-code">namespace LearningTheory
-
-structure SMarginRule (H Z Γ : Type*) where
-  score : SMargin H Z Γ
-  rate : SMarginRate Z Γ
-  covers : Γ → Γ → Prop
-
-abbrev MarginRule (H Z Γ : Type*) :=
-  {r : SMarginRule H Z Γ //
-    ∃ (ρ : H → Γ) (B : MarginRate Γ),
-      ∀ (m : ℕ) (s : Sample Z m),
-        r.score m s = ρ ∧ r.rate m s = B}
-
-abbrev UniformRule (H Z : Type*) :=
-  {r : MarginRule H Z (Fin 1) //
-    r.val.covers = (fun γ a => a = γ)}
-
-end LearningTheory</code></pre>
-        </div>
-        <p><code>r.val</code> is the underlying rule. With <code>Fin 1</code> as the score type, every score is zero and the rate family has a single entry. Choosing equality as the test makes that entry apply to everyone. The short calls above let us work directly with the score and the rate.</p>
-      </details>
-      <details>
-        <summary>Lean definitions of boundedLinear and trainingMargin</summary>
-        <p>These definitions use <code>E d</code> and <code>linearClass d</code> from <a href="problem.html#linear-class">LinearProblem.lean</a> and the proposed definitions above. For a nonempty sample, the infimum of the finite set of signed margins is their minimum.</p>
-        <div class="code-block">
-          <div class="code-caption"><span>Inputs to linearMarginClaim</span><button type="button" data-copy="linear-score-code" hidden>Copy Lean</button></div>
-          <pre tabindex="0" aria-label="The bounded-input problem and signed geometric margin"><code id="linear-score-code">open LearningTheory MeasureTheory
-open scoped RealInnerProductSpace
-
-noncomputable def boundedLinear (d : ℕ) :
-    Problem (E d) (E d × Bool) :=
-  { linearClass d with
-    allows := fun D => (linearClass d).allows D ∧
-      (D : Measure (E d × Bool)) {z | 1 &lt; ‖z.1‖} = 0 }
-
-noncomputable def trainingMargin (d : ℕ) :
-    SMargin (E d) (E d × Bool) ℝ :=
-  fun m s w =>
-    sInf (Set.range fun i : Fin m =>
-      let y : ℝ := if (s i).2 then 1 else -1
-      y * ⟪w, (s i).1⟫_ℝ / ‖w‖)</code></pre>
-        </div>
-        <p>In Lean, real division by zero gives zero, so the same expression implements the convention for <var>w = 0</var>.</p>
-      </details>
-      <details>
-        <summary>How the empirical margin-loss statement differs</summary>
-        <p>Let <var>err<sub>γ,s</sub>(w)</var> be the fraction of sample points whose signed margin is at most <var>γ</var>, taking the signed margin of the zero vector to be zero. Here the claim is <var>err<sub>D</sub>(w) ≤ err<sub>γ,s</sub>(w) + ε</var> for all weights and cutoffs that meet the sample-size condition. It allows some points to fall below the cutoff.</p>
+        <summary>What if the score uses the unknown law?</summary>
+        <p><a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Bounds/Margin.lean"><code>HasPopulationMarginRate</code></a> lets <code>ρ D h</code> depend on the law. For example, take the largest margin achieved almost surely by a particular unit vector. A lower bound on the training margin alone cannot certify this score. Inferring it from a sample would require a further statistical argument.</p>
       </details>
     </section>
 
     <section aria-labelledby="algorithm">
-      <h2 id="algorithm">Does the output of an algorithm generalize?</h2>
-      <p>Fix a learning algorithm <var>A</var>. Given <var>S</var> of size <var>m</var>, write <var>h<sub>S</sub> = A<sub>m</sub>(S)</var>. How many examples suffice for the training error of <em>this output</em> to be close to its true error?</p>
-      <p>We supply a rate <var>G(ε,δ)</var>. The statement <code>P.HasGeneralizationRate A G</code> says that for every admissible <var>D</var>, every <var>ε &gt; 0</var>, every <var>0 &lt; δ &lt; 1</var> and every positive <var>m ≥ G(ε,δ)</var>,</p>
-      <div class="formula">
-        <var>ℙ<sub>S∼D<sup>m</sup></sub>[</var> <var>L<sub>D</sub>(h<sub>S</sub>) − L<sub>S</sub>(h<sub>S</sub>) ≤ ε ]</var>
-        <var>≥ 1 − δ</var>.
-      </div>
-      <p>This is the default one-sided version. For closeness in both directions, <code>P.HasGeneralizationRate A G (twoSided := true)</code> puts an absolute value around the difference. In both cases the algorithm trains on the very sample used to evaluate <var>L<sub>S</sub></var>. Uniform convergence would require the bound for all hypotheses on that sample.</p>
-
-      <details>
-        <summary>How the proposed S-margin definition also expresses this bound</summary>
-        <p>Give each hypothesis a Boolean score that is true exactly when it equals <var>A<sub>m</sub>(S)</var>. Use a test that accepts a true score at the index <code>true</code> and accepts nothing at <code>false</code>. Give both indices the rate <var>G</var>. In the <a href="#s-event">simultaneous event</a> the only hypothesis that qualifies is the algorithm’s output.</p>
-      </details>
-
-      <h3 id="algorithm-eight">A generalization rate for the finite-class ERM</h3>
-      <p>Return to the eight hypotheses. Let <var>A</var> return a hypothesis of smallest empirical error, resolving ties by a fixed ordering. We can use the finite-class rates defined earlier because the uniform event includes whichever hypothesis <var>A</var> selects.</p>
-      <div class="code-block">
-        <div class="code-caption"><span>Two gap statements for the same algorithm</span><button type="button" data-copy="gap-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Algorithm generalization for a learner on the eight hypotheses"><code id="gap-code">open LearningTheory
-
-abbrev EightLearner := Learner (Fin 3 → Bool) (Fin 3 × Bool)
-
-def upperGap (A : EightLearner) : Prop :=
-  finiteClass.HasGeneralizationRate A N8Upper
-
-def absoluteGap (A : EightLearner) : Prop :=
-  finiteClass.HasGeneralizationRate A N8 (twoSided := true)</code></pre>
-      </div>
-      <p>At <var>ε = 0.1</var> and <var>δ = 0.05</var>, the thresholds are <strong>254</strong> examples for the upper gap and <strong>289</strong> for the absolute gap. These bounds apply to any learner returning one of the eight hypotheses.</p>
-
-      <h3 id="optimization">How well does the algorithm optimize?</h3>
-      <p>Now compare the output with the best hypothesis on the training sample. The <em>optimization rate</em> <var>M(ε,δ)</var> counts how many examples suffice for the empirical loss of the output to be within <var>ε</var> of the empirical optimum. For every admissible <var>D</var> and every positive <var>m ≥ M(ε,δ)</var>, <code>P.HasOptimizationRate A M</code> requires</p>
-      <div class="formula">
-        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ L<sub>S</sub>(h<sub>S</sub>)</var>
-        <var>≤ inf<sub>h∈H</sub> L<sub>S</sub>(h) + ε ]</var> <var>≥ 1 − δ</var>.
-      </div>
-      <p>Our ERM chooses a minimizer among the eight hypotheses on every sample. Its optimization error is zero, so <code>fun _ _ =&gt; 0</code> is a valid optimization rate. The generalization bound still depends on the sample size.</p>
-
-      <h3 id="learning">Does the algorithm learn?</h3>
-      <p>Now change the comparison. How many examples suffice for the population loss of <var>h<sub>S</sub></var> to be within <var>ε</var> of the optimum? We call this a <em>learning rate</em>. The statement <code>P.HasLearningRate A N</code> requires, for every positive <var>m ≥ N(ε,δ)</var> and the same choices of <var>D, ε, δ</var>,</p>
-      <div class="formula">
-        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ L<sub>D</sub>(h<sub>S</sub>)</var>
-        <var>≤ inf<sub>h∈H</sub> L<sub>D</sub>(h) + ε ]</var> <var>≥ 1 − δ</var>.
-      </div>
-      <p>Lean compares the output to every fixed <var>h</var>, so a minimizer need not exist. To see the difference, consider the algorithm that always returns the first of the eight hypotheses. Its training error estimates its true error well. Its true error can still be one when another hypothesis has error zero.</p>
+      <h2 id="algorithm">5. Specify whose error we mean</h2>
+      <p class="note"><strong>Ask Chat.</strong> Fix one empirical minimizer of the eight-hypothesis class, including the rule for breaking ties. I want to state three claims about its output. Which rate goes with each?</p>
+      <p>Let <var>w = A(S)</var>. The following statements each require that the probability of violating the displayed inequality is at most <var>δ</var>, for every admissible law and every positive <var>m ≥ N(ε, δ)</var>.</p>
       <table class="guide-table rate-table">
-        <thead><tr><th scope="col">Statement for the same learner</th><th scope="col">Quantity bounded by ε</th></tr></thead>
+        <thead><tr><th scope="col">Statement for the algorithm</th><th scope="col">Required inequality</th></tr></thead>
         <tbody>
-          <tr><td><code>P.HasGeneralizationRate A G</code></td><td><var>L<sub>D</sub>(h<sub>S</sub>) − L<sub>S</sub>(h<sub>S</sub>)</var></td></tr>
-          <tr><td><code>P.HasOptimizationRate A M</code></td><td><var>L<sub>S</sub>(h<sub>S</sub>) − inf<sub>h</sub> L<sub>S</sub>(h)</var></td></tr>
-          <tr><td><code>P.HasLearningRate A N</code></td><td><var>L<sub>D</sub>(h<sub>S</sub>) − inf<sub>h</sub> L<sub>D</sub>(h)</var></td></tr>
+          <tr><td><code>P.HasGeneralizationRate A N</code></td><td><var>L<sub>D</sub>(w) ≤ L<sub>S</sub>(w) + ε</var></td></tr>
+          <tr><td><code>P.HasOptimizationRate A N</code></td><td><var>L<sub>S</sub>(w) ≤ L<sub>S</sub>(g) + ε</var> for every <var>g</var></td></tr>
+          <tr><td><code>P.HasLearningRate A N</code></td><td><var>L<sub>D</sub>(w) ≤ L<sub>D</sub>(g) + ε</var> for every <var>g</var></td></tr>
         </tbody>
       </table>
-      <p>Each of <code>G</code>, <code>M</code> and <code>N</code> has type <code>Rate</code>. The name of the statement specifies which comparison it controls. The <a href="https://github.com/rlivni/learning_theory/blob/main/LearningTheory/AlgorithmRates.lean">algorithm rate definitions</a> take the learner as an argument. The library’s <code>(learnability P).HasRate N</code> instead asks whether <em>some</em> learner achieves that learning rate.</p>
-      <div class="note">
-        <p><strong>When can we combine the first two bounds?</strong> In expectation an <var>α</var>-approximate ERM with expected signed gap at most <var>β</var> learns to accuracy <var>α + β</var>. At high probability we also need to account for the empirical loss of a population comparator. <a href="proof.html#transfer">Lecture 3 explains the two results</a>.</p>
+      <p>Comparing with every <var>g</var> allows an unattained infimum. For an absolute generalization gap, add <code>(twoSided := true)</code> to the first row.</p>
+      <h3 id="algorithm-eight">A concrete rate for each claim</h3>
+      <p><code>ERMSelector finiteClass</code> pairs a learner with evidence that it is an ERM on every nonempty sample. <code>A.val</code> extracts that learner. Here are the three targets for the same selection rule.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Three claims about the selected ERM</span><button type="button" data-copy="algorithm-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Three claims about the selected ERM"><code id="algorithm-code">import LearningTheory.Standard
+open LearningTheory
+
+variable (A : ERMSelector finiteClass)
+
+def gapClaim : Prop :=
+  finiteClass.HasGeneralizationRate A.val N8Upper
+
+def optimizationClaim : Prop :=
+  finiteClass.HasOptimizationRate A.val (fun _ _ =&gt; 0)
+
+def learningClaim : Prop :=
+  finiteClass.HasLearningRate A.val
+    (fun ε δ =&gt; N8 (ε / 2) δ)</code></pre>
       </div>
+      <p>At the same <var>ε = 0.1</var> and <var>δ = 0.05</var>, the upper gap rate gives 254 examples. Exact empirical minimization requires no extra threshold. The zero rate means every positive size. For learning we ask for the two-sided rate at half the tolerance, giving <strong>1,154</strong> examples. <a href="proof.html#transfer">Lecture 3</a> explains this change of tolerance.</p>
+      <h3 id="learning">Which learning question?</h3>
+      <p>For a common threshold <var>N</var>, we can ask three different questions while keeping the loss and sampling law fixed.</p>
+      <ul>
+        <li><code>(allERM P).HasRate N</code> controls the population excess of every empirical minimizer on a single event.</li>
+        <li><code>(someERM P).HasRate N</code> requires one fixed ERM selector that learns at this rate.</li>
+        <li><code>(learnability P).HasRate N</code> requires a fixed learner that achieves this population guarantee, with no empirical optimality condition.</li>
+      </ul>
+      <p>For example, <code>LearnsWithoutERM P</code> says there is at least one ERM selector and there is a successful learner, yet no ERM selector learns. Showing that one choice of ERM fails would leave open the possibility of a successful tie-breaking rule.</p>
+      <p>The library represents each of these questions by a <code>GeneralizationProperty</code>. It specifies what we must choose, called the <em>witness</em>, and what must hold after we choose it. In <code>G.HasRate N</code> we make one choice before quantifying over <var>ε, δ, m</var> and <var>D</var>. For learnability we choose a learner. For uniform convergence there is nothing to choose, so Lean uses <code>Unit</code>, a type with one element. To ask for some rate without specifying a formula, write <code>G.Achievable</code>. See <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Properties.lean">properties and witnesses</a> and <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Bounds/ERM.lean">ERM selection</a>.</p>
+      <details id="theory">
+        <summary>How can I compare these properties across a family of problems?</summary>
+        <p>Return to the <a href="problem.html#family">family indexed by <var>d</var></a>. A bound for each fixed <var>d</var> may grow with <var>d</var>. Writing <code>T.DimensionFree N</code> asks whether one learning rate <code>N</code> works for every member of <code>T</code>. The learner may still depend on the member.</p>
+        <p>There are also questions about which properties coincide. <code>T.UCIffLearning</code> asks, for each member, whether two-sided uniform convergence is achievable exactly when learning is achievable. <code>T.ERMMatchesLearning</code> asks whether every ERM and unrestricted learning admit the same rates. The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Hierarchy.lean">hierarchy</a> defines <code>UCEquivalentTheory</code> and <code>ERMEquivalentTheory</code> by pairing a family with evidence for the corresponding assertion. Merely defining a family commits us to neither assertion.</p>
+      </details>
+    </section>
+
+    <section aria-labelledby="perceptron">
+      <h2 id="perceptron">6. Which margin appears in the Perceptron rate?</h2>
+      <p>Return to <a href="problem.html#separation">the separated linear problem</a>. Now <var>γ &gt; 0</var> is fixed before sampling. A single vector <var>u</var> of norm at most one satisfies <var>y⟨u,x⟩ ≥ γ</var> almost surely and inputs have norm at most one. This restricts the laws.</p>
+      <p>Start at <var>w<sub>0</sub> = 0</var>. Predict using the sign of the inner product, with ties positive, and add <var>y<sub>i</sub>x<sub>i</sub></var> on mistakes. Return <var>w<sub>T</sub></var> for an independent uniform index <var>T</var> in {0, …, <var>m</var>−1}. The optimal population error is zero.</p>
+      <p>For this output, use the error level 1/(<var>δγ²m</var>) from <a href="../clt/pdf/lecture_6.pdf#page=4">CLT Lecture 6</a>. Requiring it to be at most <var>ε</var> gives the family <var>B(γ,ε,δ) = ⌈1/(δγ²ε)⌉</var>. At <var>γ = 1/2</var> we get the ordinary rate <var>⌈4/(εδ)⌉</var>, or 800 examples for the same accuracy and confidence.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>A family of ordinary learning rates</span><button type="button" data-copy="perceptron-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="A family of ordinary learning rates"><code id="perceptron-code">import LearningTheory.Models.Linear
+open LearningTheory
+
+noncomputable def Bperceptron : MarginRate ℝ :=
+  fun γ ε δ =&gt; ⌈1 / (δ * γ ^ 2 * ε)⌉₊
+
+noncomputable def halfMargin : Rate := Bperceptron (1 / 2)
+
+def randomIterateClaim (d : ℕ) (γ : ℝ) : Prop :=
+  (perceptronExperiment d γ).HasLearningRate
+    (randomPerceptron d) (Bperceptron γ)</code></pre>
+      </div>
+      <div class="formula">For <var>m ≥ B(γ, ε, δ)</var>, &nbsp; ℙ<sub><var>S,T</var></sub> { <var>err<sub>D</sub>(w<sub>T</sub>) &gt; ε</var> } ≤ <var>δ</var>.</div>
+      <p>The type <code>MarginRate ℝ</code> says how the numbers are indexed. The predicate <code>HasLearningRate</code> tells us what they control. Here we fixed the law assumption and selected one random iterate. The earlier <a href="#sample-score">training-margin claim</a> quantifies over all cutoffs and all eligible vectors for the same sample, even under noisy laws.</p>
     </section>
 
     <section aria-labelledby="sgd">
-      <h2 id="sgd">SGD gives a direct learning rate</h2>
-      <p>In <a href="problem.html#sco">stochastic convex optimization</a>, suppose we want to bound <var>F(w̄<sub>m</sub>) − inf<sub>w∈W</sub> F(w)</var>. We can prove this bound directly. Theorem 9.2 of the SCO notes compares the averaged iterate to a fixed population minimizer using a fresh observation at each step. The argument does not require the output to approximately minimize the training loss.</p>
-
-      <h3>Specify the learner A</h3>
-      <p>Take <var>W = Z = B(0,1)</var> and <var>f(w,z) = ‖w−z‖₂/2</var>. The radius is <var>R = 1</var> and the Lipschitz constant is <var>L = 1/2</var>. For a sample of size <var>m</var>, run <var>T = m</var> steps starting from <var>w<sub>1</sub> = 0</var>. Use a fresh example <var>z<sub>t</sub></var> at step <var>t</var> and the constant step size <var>η = R/(L√m) = 2/√m</var>.</p>
-      <div class="formula">
-        <var>w<sub>t+1</sub> = Π<sub>W</sub>(w<sub>t</sub> − ηg<sub>t</sub>)</var>,<br>
-        <var>A<sub>m</sub>(S) = w̄<sub>m</sub> =</var> <var>(1/m) ∑<sub>t=1</sub><sup>m</sup> w<sub>t</sub></var>.
-      </div>
-      <p>Here <var>Π<sub>W</sub></var> is Euclidean projection. Choose <var>g<sub>t</sub> = (w<sub>t</sub>−z<sub>t</sub>)/(2‖w<sub>t</sub>−z<sub>t</sub>‖₂)</var> when the two points differ and zero when they coincide. These choices determine the output for each sample.</p>
-
-      <h3>Read the population excess-loss bound</h3>
-      <p>Choose a population minimizer <var>w<sup>★</sup></var>. Theorem 9.2 gives the following bound with probability at least <var>1−δ</var>. <a href="../sco/pdf/lecture_9.pdf#page=3">SCO Lecture 9, Theorem 9.2</a></p>
-      <div class="formula">
-        <var>F(w̄<sub>m</sub>) − F(w<sup>★</sup>)</var>
-        ≤ <var>‖w<sup>★</sup>‖₂²/(2mη)</var> + <var>ηL²/2</var> + <var>4LR√(2 log(2/δ)/m)</var>.
-      </div>
-      <p>Substitute <var>‖w<sup>★</sup>‖₂ ≤ 1</var>, <var>η = 2/√m</var>, and <var>L = 1/2</var>. Each of the first two terms is at most <var>1/(4√m)</var>. The bound becomes</p>
-      <div class="formula">
-        <var>F(w̄<sub>m</sub>) − F(w<sup>★</sup>) ≤ C(δ)/√m</var>,<br>
-        <var>C(δ) = 1/2 + 2√(2 log(2/δ))</var>.
-      </div>
-
-      <h3>Solve for the sample size</h3>
-      <p>Require <var>C(δ)/√m ≤ ε</var>. Squaring and rounding up gives the learning rate for this particular learner.</p>
-      <div class="formula"><var>N<sub>SGD</sub>(ε,δ) = ⌈(C(δ)/ε)²⌉</var>.</div>
+      <h2 id="sgd">7. Compare optimization and learning in SCO</h2>
+      <p>Use the <a href="problem.html#sco">unit ball problem</a> with loss in [0,1], a start at zero and selected subgradients of norm at most one. A <code>ProjectedMethod</code> supplies a subgradient oracle, the initial point and a projection. The oracle includes a proof that for all feasible <var>w,v</var> and examples <var>z</var>,</p>
+      <div class="formula"><var>f(v,z) ≥ f(w,z) + ⟨g(w,z), v−w⟩.</var></div>
+      <p>Use the same step size 1/√<var>m</var> throughout each run and average the <var>m</var> pre-update points.</p>
+      <h3 id="net-rate">First ask for a uniform bound</h3>
+      <p>Let <var>K(r)</var> be a bound on the number of radius-<var>r</var> balls with feasible centers needed to cover the domain. For a 1-Lipschitz loss, the library’s one-sided <code>netRate K 1</code> is the ordinary rate</p>
+      <div class="formula"><var>N(ε,δ) = ⌈2 log(K(ε/4)/δ) / ε²⌉.</var></div>
+      <p>We can ask for <code>M.toProblem.HasRate (netRate K 1)</code> without choosing any algorithm. In large dimension <var>K</var> may make this bound expensive. Suppose we now care only about one output. There are two different objectives we might want to control.</p>
+      <h3 id="optimization">Full-batch GD</h3>
+      <p>Each update uses the mean subgradient over the whole sample. The target empirical suboptimality is 1/√<var>m</var>. Solving for <var>m</var> gives an optimization rate ⌈1/<var>ε</var>²⌉. For <var>ε = 0.1</var> this is 100 examples, used for 100 full passes.</p>
+      <h3 id="one-pass">One-pass SGD</h3>
+      <p>At time <var>t</var>, query the subgradient on the next fresh example. For a direct population guarantee under the bounded-loss assumptions of <a href="proof.html#sgd-proof">Lecture 3</a>, use the following target with failure probability at most <var>δ</var>.</p>
+      <div class="formula"><var>F(w̄<sub>m</sub>)</var> − min<sub><var>u ∈ W</var></sub> <var>F(u)</var> ≤ <var>C(δ)</var> / √<var>m</var>,<br>
+      <var>C(δ)</var> = 1 + √(2 log(1/<var>δ</var>)).</div>
+      <p>The library function <code>rootSampleRate C</code> gives ⌈(<var>C(δ)/ε</var>)²⌉. At the same accuracy and confidence this is 1,189 examples. The following code defines both statements for a method <code>U</code>. The mathematical hypotheses that justify them belong to their proofs.</p>
       <div class="code-block">
-        <div class="code-caption"><span>The sample-size function for averaged projected SGD</span><button type="button" data-copy="sgd-rate-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the SGD sample-size function"><code id="sgd-rate-code">import LearningTheory.AlgorithmRates
-import Mathlib.Algebra.Order.Floor.Semiring
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.Real.Sqrt
+        <div class="code-caption"><span>Two schedules and two different conclusions</span><button type="button" data-copy="sco-rates" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Two schedules and two different conclusions"><code id="sco-rates">import LearningTheory.Models.StochasticConvexOptimization
+open LearningTheory
 
-noncomputable def sgdLearningRate : LearningTheory.Rate :=
-  fun ε δ =>
-    let C : ℝ := 1 / 2 + 2 * Real.sqrt (2 * Real.log (2 / δ))
-    ⌈(C / ε) ^ 2⌉₊</code></pre>
-      </div>
-      <p>For every admissible <var>D</var> and every positive <var>m ≥ N<sub>SGD</sub>(ε,δ)</var>, the learning guarantee is</p>
-      <div class="formula">
-        <var>ℙ<sub>S∼D<sup>m</sup></sub>[ F(A<sub>m</sub>(S))</var> <var>− min<sub>w∈W</sub> F(w) ≤ ε ]</var> <var>≥ 1 − δ</var>.
-      </div>
-      <p>For example, <var>C(0.05) ≈ 5.9324</var>, so <var>N<sub>SGD</sub>(0.1,0.05) = 3,520</var>. With that many examples the population loss of the average is within <var>0.1</var> of the minimum with probability at least <var>0.95</var>.</p>
-      <div class="code-block">
-        <div class="code-caption"><span>State the learning guarantee for a specified learner</span><button type="button" data-copy="algorithm-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Population excess guarantee at the SGD learning rate"><code id="algorithm-code">open LearningTheory
+variable {V Z : Type} [NormedAddCommGroup V]
+  [InnerProductSpace ℝ V] [MeasurableSpace Z]
+  {M : ConvexModel V Z} (U : ProjectedMethod M)
 
-def atSGDLearningRate {H Z : Type} [MeasurableSpace Z]
-    (P : Problem H Z) (A : Learner H Z) : Prop :=
-  P.HasLearningRate A sgdLearningRate</code></pre>
+noncomputable def steps : StepSchedule :=
+  fun m _ =&gt; 1 / Real.sqrt m
+
+def gdTarget : Prop :=
+  M.toProblem.HasOptimizationRate (U.gd steps id .average)
+    (rootSampleRate (fun _ =&gt; 1))
+
+def sgdTarget : Prop :=
+  M.toProblem.HasLearningRate (U.sgd steps)
+    (rootSampleRate (fun δ =&gt; 1 + Real.sqrt (2 * Real.log (1 / δ))))</code></pre>
       </div>
-      <p>Here <code>P</code> is the distance-loss problem and <code>A</code> is the averaged update rule above. The declaration states the desired population guarantee once those arguments are supplied. A <a href="proof.html#sgd-proof">direct proof</a> uses the loss at each fresh observation. A separate theorem would be needed to bound <var>|F(w̄<sub>m</sub>) − F̂<sub>m</sub>(w̄<sub>m</sub>)|</var>.</p>
-      <h3>Why keep a direct route to learning?</h3>
-      <p>In the full class of convex Lipschitz problems, there are high-dimensional examples where one-pass SGD with step size of order <var>1/√m</var> learns at the usual rate even though its empirical suboptimality and its expected training loss minus population loss stay bounded below by a positive constant. The gap is large in the direction <var>F̂<sub>m</sub> − F</var>. This rules out a vanishing dimension-independent <em>absolute</em> gap bound in general. A deviation in this direction is compatible with a small one-sided upper bound on <var>F − F̂<sub>m</sub></var>.</p>
-      <p class="small">This separation concerns the general SCO class. The distance loss above serves to calculate the learning rate. See Koren, Livni, Mansour and Sherman, <a href="https://proceedings.neurips.cc/paper_files/paper/2022/file/7bc4f74e35bcfe8cfe43b0a860786d6a-Paper-Conference.pdf#page=5">Benign Underfitting of Stochastic Gradient Descent, Theorem 1</a>.</p>
+      <p><code>id</code> sets the number of GD updates equal to the sample size. <code>U.sgd</code> already specifies one pass and the pre-update average. The two numbers 100 and 1,189 answer different questions. A comparison of learning rates needs the <em>same population target</em> in both rows.</p>
+      <details>
+        <summary>What if optimization is easier on particular samples?</summary>
+        <p>For instance, let <var>Q(S,R)</var> say that an ERM exists within distance <var>R</var> of the starting point. <code>P.HasSOptimizationRate A Q B</code> permits the threshold to depend on this radius and the sample. With failure probability at most <var>δ</var>, simultaneously for every <var>R</var> satisfying <var>Q(S,R)</var> and <var>B(S,R,ε,δ) ≤ m</var>, the empirical suboptimality is at most <var>ε</var>. The ordinary <code>HasOptimizationRate</code> has no eligibility condition.</p>
+      </details>
+      <p class="small">See <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/AlgorithmRates.lean">algorithmic rates</a>, <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Models/StochasticConvexOptimization/FirstOrder.lean">the update rules</a> and <a href="../sco/pdf/lecture_9.pdf#page=3">SCO Lecture 9</a>. The numerical SGD formula here uses the library’s bounded-loss result.</p>
     </section>
 
     <div class="guide-next">
@@ -464,7 +324,7 @@ def atSGDLearningRate {H Z : Type} [MeasurableSpace Z]
   </main>
 
   <footer>
-    <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a>
+    <a href="./">Guide home</a> · <a href="https://github.com/rlivni/learning_theory/tree/eed3fd66e1c83bf18a26a44cd2524282eab197fe/lectures/bounds">Lean files for this lecture</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/eb56fa33168f411e37e406e9941c14a072d4070e">Lean source</a>
   </footer>
 </body>
 </html>

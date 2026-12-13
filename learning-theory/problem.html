@@ -22,111 +22,163 @@
   </header>
 
   <nav class="contents guide-contents" aria-label="In this lecture">
-    <a href="#setup">General setup</a>
-    <a href="#examples">Three examples</a>
+    <a href="#finite-class">Eight hypotheses</a>
+    <a href="#setup">The general setup</a>
+    <a href="#examples">Families and models</a>
     <a href="#distributions">Admissible laws</a>
     <a href="#sampling">Sampling laws</a>
   </nav>
 
   <main>
-    <section aria-labelledby="setup">
-      <h2 id="setup">Start with the general setup</h2>
-      <p>To define a learning problem, specify the observations, the hypotheses or decisions, the loss, and the statistical experiment. We use the same structure for classification and optimization.</p>
+    <section aria-labelledby="finite-class">
+      <h2 id="finite-class">1. Start with eight hypotheses</h2>
+      <p class="note"><strong>Ask Chat.</strong> Take all binary classifiers on three points, with zero-one loss. Allow arbitrary joint distributions of the input and label. Define this problem in Lean. Leave the choice of a learning algorithm open.</p>
 
+      <p>In this i.i.d. binary classification problem we need only supply the prediction map. Here is the entire definition Chat can give us.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>All Boolean functions on three points</span><button type="button" data-copy="finite-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="All Boolean functions on three points"><code id="finite-code">import LearningTheory.Standard
+open LearningTheory
+
+def eight : Problem (Fin 3 → Bool) (Fin 3 × Bool) :=
+  binaryClassification (fun h x =&gt; h x)</code></pre>
+      </div>
+      <p>Read the line beginning with <code>def</code> as “let <code>eight</code> be a learning problem.” The two arguments of <code>Problem</code> give the hypothesis space and the observation space, in that order.</p>
+      <ul>
+        <li><code>Fin 3</code> is the set {0, 1, 2}. A function of type <code>Fin 3 → Bool</code> assigns each point one of two labels. This gives exactly eight hypotheses.</li>
+        <li><code>Fin 3 × Bool</code> is the space of labeled pairs <var>(x,y)</var>. The expression <code>fun h x =&gt; h x</code> is the map <var>(h,x) ↦ h(x)</var>.</li>
+      </ul>
+      <p>The first two lines load the standard definitions and let us use their short names. The library already includes this example under the name <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Theorems/Finite.lean"><code>finiteClass</code></a>. We will use that name throughout the lectures. Each Lean block on this page stands on its own.</p>
+    </section>
+
+    <section aria-labelledby="setup">
+      <h2 id="setup">2. What did we specify about the distribution?</h2>
+      <p>We asked for arbitrary label noise. Where can we check that Chat allowed it? The command <code>#print</code> shows the definition behind a name.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Inspect the problem and its assumptions</span><button type="button" data-copy="setup-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Inspect the problem and its assumptions"><code id="setup-code">import LearningTheory.Standard
+open LearningTheory
+
+#print LearningTheory.Problem
+#print LearningTheory.binaryClassification
+#print LearningTheory.Admissible</code></pre>
+      </div>
+      <p>For a hypothesis space <var>H</var> and a measurable space <var>Z</var> of examples, a <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Core.lean"><code>Problem H Z</code></a> has two fields.</p>
       <table class="guide-table">
-        <thead><tr><th scope="col">Object</th><th scope="col">What you supply</th></tr></thead>
+        <thead><tr><th scope="col">Field</th><th scope="col">Meaning</th><th scope="col">For the eight hypotheses</th></tr></thead>
         <tbody>
-          <tr><th scope="row"><var>Z</var></th><td>A measurable space of observations</td></tr>
-          <tr><th scope="row"><var>H</var></th><td>The hypothesis class or feasible decision set</td></tr>
-          <tr><th scope="row"><var>ℓ</var></th><td>The loss <var>ℓ(h,z)</var> of hypothesis <var>h</var> on observation <var>z</var></td></tr>
-          <tr><th scope="row"><var>𝒟</var></th><td>The family of allowed population laws <var>D</var> on <var>Z</var></td></tr>
-          <tr><th scope="row"><var>Q<sub>D,m</sub></var></th><td>The law of the whole sample at size <var>m</var> for a given <var>D</var></td></tr>
+          <tr><th scope="row"><code>P.loss h z</code></th><td>The loss ℓ(<var>h,z</var>)</td><td>One if <var>h(x) ≠ y</var>, zero otherwise</td></tr>
+          <tr><th scope="row"><code>P.allows D</code></th><td>The condition on the law <var>D</var></td><td><code>True</code> for every joint law</td></tr>
         </tbody>
       </table>
-
-      <p>Write <var>L<sub>D</sub>(h) = 𝔼<sub>z∼D</sub>[ℓ(h,z)]</var> for the population loss and <var>L<sub>S</sub>(h) = (1/m) ∑<sub>i=1</sub><sup>m</sup> ℓ(h,z<sub>i</sub>)</var> for the empirical loss on <var>S = (z<sub>1</sub>,…,z<sub>m</sub>)</var>. A guarantee holds for every <var>D ∈ 𝒟</var> and takes probability over <var>S∼Q<sub>D,m</sub></var>. The three examples start with all population laws allowed and i.i.d. samples, so <var>Q<sub>D,m</sub> = D<sup>m</sup></var>.</p>
+      <p>The library quantifies over <code>Admissible P D</code>. This requires <code>P.allows D</code> and integrability of each loss under <var>D</var>. Integrability is automatic here. In particular, both labels may have positive probability at the same input.</p>
+      <p>For <var>S = (z<sub>1</sub>,…,z<sub>m</sub>)</var> drawn i.i.d. from <var>D</var>, write</p>
+      <div class="formula">
+        <var>L<sub>D</sub>(h)</var> = 𝔼<sub>z∼D</sub> ℓ(<var>h,z</var>), &nbsp;
+        <var>L<sub>S</sub>(h)</var> = (1/<var>m</var>) ∑<sub>i=1</sub><sup>m</sup> ℓ(<var>h,z<sub>i</sub></var>).
+      </div>
+      <p>Lean calls these quantities <code>populationRisk P D h</code> and <code>empiricalRisk P S h</code>. For zero-one loss they are the errors <var>err<sub>D</sub>(h)</var> and <var>err<sub>S</sub>(h)</var> of <a href="../clt/pdf/lecture_2.pdf">CLT Lecture 2</a>. For a different loss, <code>iidProblem loss</code> gives the same unrestricted choice of laws.</p>
     </section>
 
     <section aria-labelledby="examples">
-      <h2 id="examples">Define the three running examples</h2>
-
-      <h3 id="finite-class">A finite hypothesis class</h3>
-      <p>Let <var>X = {0,1,2}</var> and take <var>H</var> to be all eight maps from <var>X</var> to the two labels. With 0–1 loss, the CLT notes write <var>err<sub>D</sub>(h)</var> for population error and <var>err<sub>S</sub>(h)</var> for empirical error. In Lean, <code>Fin 3</code> indexes the inputs and <code>Bool</code> gives the two labels. <a href="../clt/pdf/lecture_2.pdf">CLT Lecture 2, the PAC model</a></p>
+      <h2 id="examples">3. Vary the class, then the model</h2>
+      <h3 id="family">All binary maps on <var>d</var> points</h3>
+      <p class="note"><strong>Ask Chat.</strong> Replace the three inputs by <var>d</var> inputs. I want a single result for every <var>d</var>, including the original example.</p>
+      <p>The hypothesis space and the observation space now both depend on <var>d</var>. Lean allows the type after the colon to refer to the index in parentheses.</p>
       <div class="code-block">
-        <div class="code-caption"><span>FiniteProblem.lean</span><button type="button" data-copy="finite-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the finite hypothesis class"><code id="finite-code">import LearningTheory.Models.BinaryClassification.Basic
-
+        <div class="code-caption"><span>One definition for every class size</span><button type="button" data-copy="family-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="One definition for every class size"><code id="family-code">import LearningTheory.Examples.Indexed
 open LearningTheory
-local instance : MeasurableSpace (Fin 3) := ⊤
 
-def finiteClass : Problem (Fin 3 → Bool) (Fin 3 × Bool) :=
-  binaryClassification (fun h x => h x)</code></pre>
+def allMaps (d : ℕ) : Problem (Fin d → Bool) (Fin d × Bool) :=
+  binaryClassification (fun h x =&gt; h x)
+
+#check (binaryFamily 3 : Problem (Fin 3 → Bool) (Fin 3 × Bool))
+#print LearningTheory.booleanTheory</code></pre>
       </div>
-      <p><code>binaryClassification</code> takes the prediction function and supplies 0–1 loss. The discrete measurable space on the three inputs is declared by the line with <code>⊤</code>.</p>
+      <p>The library calls this function <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Examples/FiniteFamily.lean"><code>binaryFamily</code></a>. Its class has size 2<sup><var>d</var></sup>. The command <code>#check</code> verifies that the expression at <var>d = 3</var> has the displayed type. To compare properties across the whole family, <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Examples/Indexed.lean"><code>booleanTheory</code></a> collects the spaces and problems into a <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Hierarchy.lean"><code>Theory ℕ</code></a> indexed by the natural numbers.</p>
 
       <h3 id="linear-class">Linear classifiers in ℝ<sup><var>d</var></sup></h3>
-      <p>Take <var>Z = ℝ<sup>d</sup> × {−1,+1}</var> and write <var>f<sub>w</sub>(x) = sgn(w · x)</var> for each <var>w ∈ ℝ<sup>d</sup></var>, with <var>sgn(0) = +1</var>. The loss is 0–1 and the weights range over all of <var>ℝ<sup>d</sup></var>, as in the definition used for Perceptron. <a href="../clt/pdf/lecture_6.pdf">CLT Lecture 6, linear classification</a></p>
+      <p>Keep zero-one loss and change the prediction map. As in <a href="../clt/pdf/lecture_6.pdf">CLT Lecture 6</a>, take <var>h<sub>w</sub>(x) = sgn(w · x)</var> with <var>sgn(0) = +1</var>. In the library <code>E d</code> denotes Euclidean space ℝ<sup><var>d</var></sup>. The Boolean label <code>true</code> represents +1.</p>
       <div class="code-block">
-        <div class="code-caption"><span>LinearProblem.lean</span><button type="button" data-copy="linear-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the linear classification problem"><code id="linear-code">import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-import LearningTheory.Models.BinaryClassification.Basic
-
+        <div class="code-caption"><span>The prediction map and the resulting class</span><button type="button" data-copy="linear-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="The prediction map and the resulting class"><code id="linear-code">import LearningTheory.Models.Linear
 open LearningTheory
-open scoped RealInnerProductSpace
 
-abbrev E (d : ℕ) := EuclideanSpace ℝ (Fin d)
+#print LearningTheory.linearPredict
 
-noncomputable def linearClass (d : ℕ) :
-    Problem (E d) (E d × Bool) := by
-  classical
-  exact binaryClassification (fun w x => decide (0 ≤ ⟪w, x⟫_ℝ))</code></pre>
+noncomputable def halfspaces (d : ℕ) :
+    Problem (E d) (E d × Bool) :=
+  binaryClassification linearPredict</code></pre>
       </div>
-      <p><code>E d</code> is the Euclidean space <var>ℝ<sup>d</sup></var>. The test <code>0 ≤ ⟪w, x⟫_ℝ</code> returns <code>true</code> for label <var>+1</var>, including at a tie.</p>
+      <p>This is <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Models/Linear.lean"><code>linearClass d</code></a>. The word <code>noncomputable</code> lets the definition use an exact comparison of real numbers. At this stage every vector is a possible weight, and we have imposed no margin condition.</p>
 
       <h3 id="sco">Stochastic convex optimization</h3>
-      <p>In the SCO notes, <var>W</var> is the feasible set and <var>f(w,z)</var> is the loss for example <var>z</var>, convex in <var>w</var>. For an i.i.d. sample, the population and empirical objectives are <var>F(w) = 𝔼<sub>z∼D</sub>[f(w,z)]</var> and <var>F̂<sub>m</sub>(w) = (1/m) ∑<sub>i=1</sub><sup>m</sup> f(w,z<sub>i</sub>)</var>. The goal is to minimize <var>F</var> over <var>W</var>. <a href="../sco/pdf/lecture_5.pdf">SCO Lecture 5, uniform convergence</a></p>
-      <p>For the running example, take <var>W = Z = B(0,1)</var> and <var>f(w,z) = ‖w−z‖₂/2</var>. Each loss is <var>1/2</var>-Lipschitz in <var>w</var> and takes values in <var>[0,1]</var> on <var>W × Z</var>.</p>
+      <p>Now take a nonempty convex set <var>W</var> and a loss <var>f(w,z)</var> convex in <var>w</var> on <var>W</var> for each example <var>z</var>. In the notation of <a href="../sco/pdf/lecture_5.pdf">SCO Lecture 5</a>, our two risks are the population objective <var>F(w)</var> and the empirical objective <var>F̂<sub>m</sub>(w)</var>.</p>
       <div class="code-block">
-        <div class="code-caption"><span>Turn a convex model into a learning problem</span><button type="button" data-copy="sco-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean constructor for a stochastic convex optimization problem"><code id="sco-code">import LearningTheory.Models.StochasticConvexOptimization.Basic
-
+        <div class="code-caption"><span>Convert a convex model into a learning problem</span><button type="button" data-copy="sco-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Convert a convex model into a learning problem"><code id="sco-code">import LearningTheory.Models.StochasticConvexOptimization.Basic
 open LearningTheory
 
-def scoProblem {E Z : Type}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace Z]
-    (M : ConvexModel E Z) : Problem (↥M.domain) Z :=
+#print LearningTheory.ConvexModel
+
+def scoProblem {V Z : Type}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace Z]
+    (M : ConvexModel V Z) : Problem (↥M.domain) Z :=
   M.toProblem</code></pre>
       </div>
-      <p>For the unit-ball example, supply a <code>ConvexModel</code> whose domain is <var>W</var> and whose loss is <var>f</var>. Its fields record that the domain is nonempty and convex and that <var>f(·,z)</var> is convex for each <var>z</var>. The conversion uses the feasible points as hypotheses.</p>
+      <p>The square brackets record the required structures on <var>V</var> and <var>Z</var>. A <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Models/StochasticConvexOptimization/Basic.lean"><code>ConvexModel</code></a> supplies <var>W</var>, <var>f</var> and proofs of the conditions above. In <code>↥M.domain</code>, each candidate comes with evidence that it belongs to <var>W</var>. We will specify any access to subgradients when we define the algorithm.</p>
+      <p>For the running comparison take the closed Euclidean unit ball, losses in [0,1] and Lipschitz bound <var>G = 1</var>. For instance, if <var>z</var> also lies in the ball, <var>f(w,z) = ‖w−z‖₂/2</var> satisfies these bounds. A theorem using boundedness or Lipschitz continuity will require them separately.</p>
     </section>
 
     <section aria-labelledby="distributions">
-      <h2 id="distributions">State assumptions on the population law</h2>
-      <p>To study a smaller family, replace “for every <var>D</var>” with “for every <var>D ∈ 𝒟</var>,” where <var>𝒟</var> is defined by a condition on the true distribution. Here are possible restrictions on the three problems.</p>
-      <table class="guide-table">
-        <thead><tr><th scope="col">Problem</th><th scope="col">Example condition on <var>D</var></th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Finite class</th><td>The input marginal is supported on at most two of the three inputs.</td></tr>
-          <tr><th scope="row">Linear classifiers</th><td><var>‖x‖₂ ≤ 1</var> almost surely for <var>(x,y)∼D</var>. To study the Perceptron guarantee in CLT Lecture 6, also fix <var>γ &gt; 0</var> and require some <var>‖w<sup>★</sup>‖₂ ≤ 1</var> with <var>y(w<sup>★</sup> · x) ≥ γ</var> almost surely.</td></tr>
-          <tr><th scope="row">SCO</th><td><var>D</var> is supported on the ball of radius <var>1/2</var> within the observation space. The feasible set is the original unit ball.</td></tr>
-        </tbody>
-      </table>
-      <p>In Lean, <code>P.allows D</code> expresses the population-law condition. For an existing problem <code>P</code> and a new predicate <code>condition</code>, the expression <code>{ P with allows := fun D =&gt; P.allows D ∧ condition D }</code> adds the new assumption. The condition is on <var>D</var> itself. Observing a sample that satisfies a support condition is also possible when <var>D</var> puts positive mass outside that support.</p>
+      <h2 id="distributions">4. Restrict the population laws</h2>
+      <p class="note"><strong>Ask Chat.</strong> Keep the same hypotheses and loss. Suppose some classifier labels correctly with probability one. Which part of the problem changes?</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Three separate restrictions of the finite problem</span><button type="button" data-copy="laws-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Three separate restrictions of the finite problem"><code id="laws-code">import LearningTheory.Standard
+open LearningTheory MeasureTheory
+
+def realizableEight := finiteClass.realizable
+def twoInputs := finiteClass.inputSupportAtMost Prod.fst 2
+
+def generatedEight {Θ : Type}
+    (gen : Θ → ProbabilityMeasure (Fin 3 × Bool)) :=
+  finiteClass.generatedBy gen</code></pre>
+      </div>
+      <p>These are three alternative restrictions of <code>finiteClass</code>. The first requires some <var>h</var> with <var>err<sub>D</sub>(h) = 0</var>. The second requires at most two inputs to have positive mass. Here <code>Prod.fst</code> extracts the input from a labeled pair. The third allows precisely the laws <var>D = gen(θ)</var> for some parameter <var>θ</var>, which the learner does not receive.</p>
+      <p>All three use <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Laws.lean"><code>P.restrict Q</code></a>, which adds a condition <var>Q(D)</var> to the existing assumptions. Seeing only two inputs in a sample does not establish that the third input has zero probability.</p>
+      <h3 id="separation">A population margin for the Perceptron</h3>
+      <p><code>boundedLinear d</code> requires <var>‖x‖₂ ≤ 1</var> almost surely. For a fixed <var>γ &gt; 0</var>, <code>separatedLinear d γ</code> also requires</p>
+      <div class="formula">
+        ∃ <var>u</var> ∈ ℝ<sup><var>d</var></sup> with <var>‖u‖₂ ≤ 1</var> such that
+        <var>Pr<sub>(x,y)∼D</sub></var>[<var>y(u · x) ≥ γ</var>] = 1.
+      </div>
+      <p>The same <var>u</var> must work almost surely under <var>D</var>. In Lecture 2 we will also consider the margin of a fitted vector on the observed sample. That quantity can be used without assuming that <var>D</var> is separable.</p>
+      <p>For the half-distance loss in SCO, we can similarly require <var>‖z‖₂ ≤ 1/2</var> almost surely. This restricts the data distribution. The feasible set for <var>w</var> remains the full unit ball.</p>
     </section>
 
     <section aria-labelledby="sampling">
-      <h2 id="sampling">Specify the sampling law</h2>
-      <p>For any of the three problems, keep the same population law <var>D</var> and compare two ways to record observations. Each recorded observation has marginal law <var>D</var> in both cases.</p>
-      <table class="guide-table">
-        <thead><tr><th scope="col">Protocol</th><th scope="col">Recorded sample</th><th scope="col">Independent draws</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">i.i.d.</th><td>Draw <var>U<sub>1</sub>,…,U<sub>k</sub></var> independently from <var>D</var> and record them.</td><td><var>k</var> for <var>m = k</var> entries</td></tr>
-          <tr><th scope="row">Duplicated pairs</th><td>Draw the same way, then record <var>(U<sub>1</sub>,U<sub>1</sub>,…,U<sub>k</sub>,U<sub>k</sub>)</var>.</td><td><var>k</var> for <var>m = 2k</var> entries</td></tr>
-        </tbody>
-      </table>
-      <p>In the second protocol <var>Q<sub>D,2k</sub></var> is the law of the duplicated vector. The empirical loss averages the same <var>k</var> losses, each counted twice. That distinction between entries and independent draws applies to all three loss functions.</p>
-      <p class="note"><strong>Interface status.</strong> The current library uses the i.i.d. product law. Custom sample laws are part of the design. Lecture 2 uses the original i.i.d. versions of the three problems.</p>
+      <h2 id="sampling">5. When does the sampling law matter?</h2>
+      <p>If the observations are i.i.d. we can go directly to <a href="bounds.html">Lecture 2</a>. To see when we need another object, fix <var>D</var>, draw <var>k</var> independent examples, and record each twice.</p>
+      <div class="formula"><var>S = (z<sub>1</sub>, z<sub>1</sub>, …, z<sub>k</sub>, z<sub>k</sub>)</var>.</div>
+      <p>Every coordinate has law <var>D</var>. Yet the empirical objective on <var>2k</var> entries is exactly the one on <var>k</var> independent draws. We have changed the joint law of the sample while leaving the population objective fixed.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Specify the observation law only when it changes</span><button type="button" data-copy="sampling-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Specify the observation law only when it changes"><code id="sampling-code">import LearningTheory.Models.Linear
+open LearningTheory MeasureTheory
+
+noncomputable def record {H Z : Type} [MeasurableSpace Z]
+    (P : Problem H Z)
+    (Q : ProbabilityMeasure Z → (m : ℕ) →
+      ProbabilityMeasure (Sample Z m)) :=
+  P.withSampling Q
+
+#print LearningTheory.perceptronExperiment</code></pre>
+      </div>
+      <p><code>Sample Z m</code> is an ordered tuple of <var>m</var> examples. The function <var>Q</var> assigns a joint law <var>Q(D,m)</var> to this tuple. For duplicated pairs at <var>m = 2k</var>, use the distribution of the vector above. For odd sizes append one fresh draw to the pairs. The code takes <var>Q</var> as an argument so that we can use the same definition for any joint law. For ordinary independent draws, <code>P.iid</code> supplies the product law.</p>
+      <p>The <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Experiment.lean"><code>Experiment</code></a> interface also describes what a randomized learner observes. The library’s <code>perceptronExperiment d γ</code> starts with <code>(separatedLinear d γ).iid</code> and uses <code>withSeed</code> to draw an independent uniform index from 0 through <var>m−1</var>. This selects a pre-update iterate. The empirical error still uses the original sample.</p>
+      <p>We can now ask two questions about the same linear class. How large can the generalization gap be for <em>any</em> vector with a given training margin? Under a population margin assumption, how well does the particular iterate selected by the Perceptron perform?</p>
     </section>
 
     <div class="guide-next">
@@ -136,7 +188,7 @@ def scoProblem {E Z : Type}
   </main>
 
   <footer>
-    <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a>
+    <a href="./">Guide home</a> · <a href="https://github.com/rlivni/learning_theory/tree/eed3fd66e1c83bf18a26a44cd2524282eab197fe/lectures/problem">Lean files for this lecture</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/eb56fa33168f411e37e406e9941c14a072d4070e">Lean source</a>
   </footer>
 </body>
 </html>

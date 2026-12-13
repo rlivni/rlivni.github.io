@@ -23,7 +23,7 @@
 
   <main>
     <div class="guide-intro">
-      <p>Start with a learning problem you can describe on paper. Define a sample-size rate, state what it guarantees, and see how the mathematical argument becomes a Lean proof. No prior Lean experience is assumed.</p>
+      <p>An ERM on eight hypotheses makes no mistakes on a sample of size 100. Can we certify error at most 0.1 with confidence 95%, even if we allow arbitrary label noise? We will ask Chat to formalize the problem, state the bound we want and construct a proof that Lean can check. No experience with Lean is assumed.</p>
     </div>
 
     <section aria-labelledby="lectures">
@@ -33,7 +33,7 @@
           <span class="guide-number" aria-hidden="true">01</span>
           <div>
             <h3><a href="problem.html">Define a learning problem</a></h3>
-            <p>Write the general setup, restrict the admissible distributions, and specify how a sample is drawn.</p>
+            <p>Supply only the prediction map for ordinary i.i.d. classification. Then see how to restrict the population laws or change the way a sample is drawn.</p>
           </div>
           <a class="lecture-link" href="problem.html" aria-label="Start lecture 1: Define a learning problem">Start lecture →</a>
         </li>
@@ -41,7 +41,7 @@
           <span class="guide-number" aria-hidden="true">02</span>
           <div>
             <h3><a href="bounds.html">Define a generalization bound</a></h3>
-            <p>Define uniform, margin and sample-dependent bounds. Distinguish an algorithm’s generalization gap from its learning guarantee.</p>
+            <p>Start with a function of ε and δ. Introduce a score and a family of rates, then distinguish generalization, empirical optimization and learning for one algorithm.</p>
           </div>
           <a class="lecture-link" href="bounds.html" aria-label="Start lecture 2: Define a generalization bound">Start lecture →</a>
         </li>
@@ -49,21 +49,29 @@
           <span class="guide-number" aria-hidden="true">03</span>
           <div>
             <h3><a href="proof.html">Construct a proof</a></h3>
-            <p>Build a finite-class proof, combine approximate ERM with generalization, and see why SGD can be analyzed directly.</p>
+            <p>Specialize the finite-class theorem, transfer it to every ERM and examine what changes for the Perceptron, GD and SGD.</p>
           </div>
           <a class="lecture-link" href="proof.html" aria-label="Start lecture 3: Construct a proof">Start lecture →</a>
         </li>
       </ol>
     </section>
 
-    <section aria-labelledby="worked-example">
-      <h2 id="worked-example">Running examples</h2>
-      <p>The guide follows a finite hypothesis class, linear classifiers in ℝ<sup><var>d</var></sup>, and stochastic convex optimization. Lecture 1 defines the problems, Lecture 2 states the guarantees, and Lecture 3 shows how to construct a proof.</p>
-    </section>
+    <p class="note"><strong>Verification.</strong> <a href="verify.html">Check a proof in Lean</a> with the complete files, the expected output and an example that Lean rejects.</p>
 
+    <section aria-labelledby="worked-example">
+      <h2 id="worked-example">Follow one example through the lectures</h2>
+      <table class="guide-table">
+        <thead><tr><th scope="col">Problem</th><th scope="col">Statement</th><th scope="col">Proof</th></tr></thead>
+        <tbody>
+          <tr><td><a href="problem.html#finite-class">Eight hypotheses</a></td><td><a href="bounds.html#uniform">Uniform convergence</a> and <a href="bounds.html#sample-threshold">zero training error</a></td><td><a href="proof.html#adaptive-proof">Consistency</a> and <a href="proof.html#transfer">all ERMs</a></td></tr>
+          <tr><td><a href="problem.html#linear-class">Linear classifiers in ℝ<sup><var>d</var></sup></a></td><td><a href="bounds.html#sample-score">Training margin</a> and <a href="bounds.html#perceptron">population separation</a></td><td><a href="proof.html#linear-proof">Random Perceptron iterate</a></td></tr>
+          <tr><td><a href="problem.html#sco">Stochastic convex optimization</a></td><td><a href="bounds.html#sgd">Empirical and population objectives</a></td><td><a href="proof.html#gd-proof">Full-batch GD</a> and <a href="proof.html#sgd-proof">one-pass SGD</a></td></tr>
+        </tbody>
+      </table>
+    </section>
     <section aria-labelledby="lean-use">
-      <h2 id="lean-use">Working with Lean</h2>
-      <p>You can follow the mathematics in the browser. The Lean commands assume access to a development checkout of the learning theory library. The guide distinguishes the library’s current interfaces from definitions introduced in the notes.</p>
+      <h2 id="lean-use">Working with the library</h2>
+      <p>Each Lean box is a separate file. The <a href="https://github.com/rlivni/learning_theory/tree/eed3fd66e1c83bf18a26a44cd2524282eab197fe/lectures">lecture files</a> use the <a href="https://github.com/rlivni/learning_theory/tree/eb56fa33168f411e37e406e9941c14a072d4070e">published definitions</a>. For a new binary class, begin with <a href="https://github.com/rlivni/learning_theory/blob/eb56fa33168f411e37e406e9941c14a072d4070e/LearningTheory/Standard.lean"><code>LearningTheory.Standard</code></a>. For a question about a family of problems, see <a href="bounds.html#theory">comparing theories</a>.</p>
     </section>
   </main>
 
