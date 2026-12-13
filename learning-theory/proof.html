@@ -32,15 +32,9 @@
   <main>
     <section aria-labelledby="target">
       <h2 id="target">1. Define the rate, then state the theorem</h2>
-      <p>The theorist asks Chat for a two-sided uniform-convergence rate for the <a href="problem.html#finite-class">eight hypotheses from Lecture 1</a>. Chat first defines a candidate sample-size function.</p>
+      <p>The theorist asks Chat to prove the two-sided uniform-convergence bound for the eight hypotheses using the <a href="bounds.html#finite-rate">rate <var>N<sub>8</sub></var> defined in Lecture 2</a>.</p>
       <div class="formula"><var>N<sub>8</sub>(ε,δ) = ⌈log(16/δ)/(2ε²)⌉</var>.</div>
-      <p>In the Lean definition, <code>Rate</code> returns a natural number, and <code>⌈·⌉₊</code> is the natural-number ceiling. The rate and the proof go in the same file as <code>finiteClass</code> and <code>FiniteUniformRate</code>, so they share the declared measurable space on the three inputs.</p>
-      <div class="code-block">
-        <div class="code-caption"><span>The rate in FiniteProblem.lean</span><button type="button" data-copy="n8-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the sample size function N8"><code id="n8-code">noncomputable def N8 : LearningTheory.Rate :=
-  fun ε δ => ⌈Real.log (16 / δ) / (2 * ε ^ 2)⌉₊</code></pre>
-      </div>
-      <p>The rate uses the imports <code>Mathlib.Algebra.Order.Floor.Semiring</code> and <code>Mathlib.Analysis.SpecialFunctions.Log.Basic</code>.</p>
+      <p>The proof goes in the same file as <code>finiteClass</code>, <code>N8</code>, and <code>FiniteUniformRate</code>, so they share the declared measurable space on the three inputs.</p>
 
       <h3>State the bound for this rate</h3>
       <p>Chat now states the theorem as <code>FiniteUniformRate N8</code>, using the <a href="bounds.html#uniform">two-sided guarantee defined in Lecture 2</a>. For every population law <var>D</var> on the labeled examples, every <var>ε &gt; 0</var>, every <var>0 &lt; δ &lt; 1</var>, and every positive <var>m ≥ N<sub>8</sub>(ε,δ)</var>, the theorem claims</p>

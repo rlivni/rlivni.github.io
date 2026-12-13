@@ -33,8 +33,25 @@
     <p>We use the three problems from <a href="problem.html#examples">Lecture 1</a>. They are the eight binary hypotheses, linear classifiers in ℝ<sup><var>d</var></sup>, and stochastic convex optimization on the Euclidean unit ball. In each example here, <var>S∼D<sup>m</sup></var> is i.i.d. First specify a candidate rate, then define what it must guarantee.</p>
 
     <section aria-labelledby="rate">
-      <h2 id="rate">Define a candidate rate</h2>
-      <p>A candidate sample-size rate <var>N(ε,δ)</var> gives a proposed threshold on the number of examples for each accuracy <var>ε &gt; 0</var> and failure probability <var>0 &lt; δ &lt; 1</var>. In Lean, <code>Rate</code> is the type <code>ℝ → ℝ → ℕ</code>. For an indexed family, write <var>N<sub>d</sub>(ε,δ)</var> when the threshold also depends on the dimension <var>d</var>.</p>
+      <h2 id="rate">Define a rate in Lean</h2>
+      <p>A sample-size rate is a function. Its inputs are accuracy <var>ε</var> and failure probability <var>δ</var>, and its output is a natural-number threshold on the number of examples. The library defines <code>Rate</code> as <code>ℝ → ℝ → ℕ</code>.</p>
+
+      <h3 id="finite-rate">Define <var>N<sub>8</sub></var> for the eight hypotheses</h3>
+      <p>For the <a href="problem.html#finite-class">finite class from Lecture 1</a>, take the classical two-sided finite-class formula with <var>|H| = 8</var>. This gives a candidate rate for all <var>ε &gt; 0</var> and <var>0 &lt; δ &lt; 1</var>.</p>
+      <div class="formula"><var>N<sub>8</sub>(ε,δ) = ⌈log(16/δ)/(2ε²)⌉</var>.</div>
+      <p>Here are the imports and the rate declaration in <code>FiniteProblem.lean</code>, the file containing <code>finiteClass</code>.</p>
+      <div class="code-block">
+        <div class="code-caption"><span>Define the sample-size function</span><button type="button" data-copy="n8-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definition of the sample size function N8"><code id="n8-code">import LearningTheory.Models.BinaryClassification.Basic
+import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+
+noncomputable def N8 : LearningTheory.Rate :=
+  fun ε δ => ⌈Real.log (16 / δ) / (2 * ε ^ 2)⌉₊</code></pre>
+      </div>
+      <p><code>fun ε δ =&gt;</code> names the two inputs. The expression after the arrow defines the output, with <code>⌈·⌉₊</code> rounding up to a natural number. For example, <var>N<sub>8</sub>(0.1,0.05) = 289</var>. In an indexed family, a parameter such as the dimension <var>d</var> can precede the rate inputs, as in <var>N<sub>d</sub>(ε,δ)</var>.</p>
+
+      <h3>State what a rate must guarantee</h3>
       <p>To state what <var>N</var> guarantees, specify which samples satisfy the desired inequality. For fixed <var>D,m,ε,δ</var>, call this set <var>E(D,m,ε,δ) ⊆ Z<sup>m</sup></var>. Write <var>s</var> for a particular sample and <var>S∼Q<sub>D,m</sub></var> for the random sample.</p>
       <p>For every <var>D ∈ 𝒟</var>, <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, and positive <var>m ≥ N(ε,δ)</var>, require</p>
       <div class="formula"><var>ℙ<sub>S∼Q<sub>D,m</sub></sub>[S ∈ E(D,m,ε,δ)] ≥ 1 − δ</var>.</div>
@@ -57,15 +74,15 @@
       <p>In the two-sided definitions from the notes, the event requires <var>|err<sub>S</sub>(h)−err<sub>D</sub>(h)| &lt; ε</var> for all <var>h</var> in CLT and <var>|F̂<sub>m</sub>(w)−F(w)| ≤ ε</var> for all <var>w ∈ W</var> in SCO. The current Lean library calls its two-sided property <code>uniformConvergence</code>. <a href="../clt/pdf/lecture_2.pdf">CLT, Definition 2.3</a> · <a href="../sco/pdf/lecture_5.pdf">SCO, Definition 5.5</a></p>
 
       <div class="code-block">
-        <div class="code-caption"><span>What a candidate rate must satisfy for the finite class</span><button type="button" data-copy="uc-code" hidden>Copy Lean</button></div>
-        <pre tabindex="0" aria-label="Lean definition of the two-sided uniform-convergence rate statement"><code id="uc-code">-- Add this import at the top of FiniteProblem.lean:
-import LearningTheory.Properties
-
--- After finiteClass from Lecture 1:
+        <div class="code-caption"><span>The guarantee for the rate N8</span><button type="button" data-copy="uc-code" hidden>Copy Lean</button></div>
+        <pre tabindex="0" aria-label="Lean definitions of the general rate proposition and its instance at N8"><code id="uc-code">-- In FiniteProblem.lean, after finiteClass and N8.
 def FiniteUniformRate (N : LearningTheory.Rate) : Prop :=
-  (LearningTheory.uniformConvergence finiteClass).HasRate N</code></pre>
+  (LearningTheory.uniformConvergence finiteClass).HasRate N
+
+def FiniteUniformRateAtN8 : Prop :=
+  FiniteUniformRate N8</code></pre>
       </div>
-      <p><code>FiniteUniformRate N</code> is the proposition that the supplied function <code>N</code> gives a valid two-sided rate. <a href="proof.html#target">Lecture 3 defines a concrete rate for this class and states the corresponding theorem</a>.</p>
+      <p><code>FiniteUniformRate N8</code> states that the declared function gives a valid two-sided rate. For example, for each <var>m ≥ 289</var> it claims that the probability of all eight gaps being at most <var>0.1</var> in absolute value is at least <var>0.95</var>. The proposition covers every valid pair <var>(ε,δ)</var>, with its own threshold <var>N<sub>8</sub>(ε,δ)</var>. <a href="proof.html#target">Lecture 3 constructs the proof</a>.</p>
     </section>
 
     <section aria-labelledby="margin">
