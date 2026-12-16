@@ -128,12 +128,12 @@ for(const id of ['search','year','category'])$(id).addEventListener(id==='search
     <h2 id="beer-title">Tapper</h2>
     <form method="dialog"><button type="submit">Close</button></form>
   </div>
-  <p id="beer-instructions">Serve customers across five counters. Customers come faster every five beers served. A spill or three unserved arrivals ends the round. Use ↑ and ↓ to switch taps and Space to pour, or use the buttons below.</p>
+  <p id="beer-instructions">Serve customers across five counters. Customers come faster every five beers served. Each spilled beer or missed customer costs one strike. Three strikes end the round. Use ↑ and ↓ to switch taps and Space to pour, or use the buttons below.</p>
   <div class="beer-hud">
     <div class="beer-score">
       <span>Served <strong id="beer-served">0</strong></span>
       <span>Level <strong id="beer-level">1</strong></span>
-      <span>Missed <strong id="beer-missed">0/3</strong></span>
+      <span>Strikes <strong id="beer-strikes">0/3</strong></span>
     </div>
     <div class="beer-actions">
       <button type="button" id="beer-start" autofocus>Start</button>
@@ -148,5 +148,5 @@ for(const id of ['search','year','category'])$(id).addEventListener(id==='search
   </div>
   <p id="beer-status" role="status">Press Start when you’re ready.</p>
 </dialog>
-<script type="module" src="beer-man.js?v=tavern"></script>
+<script type="module" src="beer-man.js?v=strikes"></script>
 </body></html>

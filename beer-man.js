@@ -9,7 +9,7 @@ const downButton = document.querySelector("#beer-down");
 const pourButton = document.querySelector("#beer-pour");
 const servedLabel = document.querySelector("#beer-served");
 const levelLabel = document.querySelector("#beer-level");
-const missedLabel = document.querySelector("#beer-missed");
+const strikesLabel = document.querySelector("#beer-strikes");
 const status = document.querySelector("#beer-status");
 
 const laneY = [65, 133, 201, 269, 337];
@@ -18,7 +18,7 @@ const counterEnd = 618;
 const entrance = board.width - 32;
 const pourTime = 0.36;
 const servesPerLevel = 5;
-const missLimit = 3;
+const strikeLimit = 3;
 const outfits = [
   { coat: "#36a98c", shade: "#1d6c63", skin: "#efb982", hair: "#392235", hat: "#db6954" },
   { coat: "#a685c3", shade: "#685385", skin: "#b97955", hair: "#30232c", hat: "#e4a44c" },
@@ -28,11 +28,11 @@ const outfits = [
 let phase = "ready";
 let lane = 2;
 let served = 0;
-let missed = 0;
+let strikes = 0;
 let customers = [];
 let beers = [];
 let pouring = null;
-let spilledCounter = null;
+const spillEnds = new Map();
 let arrivalIn = 0;
 let guestNumber = 0;
 let laneOrder = [];
@@ -196,8 +196,9 @@ function drawBoard() {
   for (const beer of beers) drawMug(beer.x - 7, laneY[beer.counter] - 1);
   drawBartender();
   if (pouring) drawMug(94, laneY[pouring.counter] - 1, 1 - pouring.remaining / pourTime);
-  if (spilledCounter !== null) {
-    const y = laneY[spilledCounter];
+  for (const [counter, endsAt] of spillEnds) {
+    if (elapsed > endsAt) continue;
+    const y = laneY[counter];
     rect("#d98b44", counterEnd - 13, y + 19, 23, 6);
     rect("#ffd077", counterEnd - 8, y + 15, 14, 4);
     rect("#fff3dc", counterEnd + 7, y + 9, 4, 4);
@@ -220,7 +221,7 @@ function updateControls() {
   pourButton.textContent = pouring ? "Pouring…" : "Pour";
   servedLabel.textContent = String(served);
   levelLabel.textContent = String(currentLevel());
-  missedLabel.textContent = `${missed}/${missLimit}`;
+  strikesLabel.textContent = `${strikes}/${strikeLimit}`;
 }
 
 function chooseCounter() {
@@ -265,11 +266,11 @@ function reset() {
   stopClock();
   lane = 2;
   served = 0;
-  missed = 0;
+  strikes = 0;
   customers = [];
   beers = [];
   pouring = null;
-  spilledCounter = null;
+  spillEnds.clear();
   arrivalIn = 2.3;
   guestNumber = 0;
   laneOrder = [];
@@ -325,8 +326,9 @@ function advance(dt) {
 
   const speed = 35 + (level - 1) * 6;
   for (const customer of customers) customer.x -= speed * dt;
+  let spilled = 0;
   beers = beers.filter(beer => {
-    if (spilledCounter !== null) return true;
+    if (strikes + spilled >= strikeLimit) return true;
     const previousX = beer.x;
     beer.x += 295 * dt;
     const nearby = customers.findIndex(customer =>
@@ -339,31 +341,31 @@ function advance(dt) {
       return false;
     }
     if (beer.x < counterEnd) return true;
-    spilledCounter = beer.counter;
+    spilled += 1;
+    spillEnds.set(beer.counter, elapsed + 0.7);
     return false;
   });
 
-  if (spilledCounter !== null) {
-    finish("Beer spilled! Game over.");
-    return;
-  }
-  if (served !== previouslyServed) {
+  const previousCount = customers.length;
+  customers = customers.filter(customer => customer.x > barEdge);
+  const justMissed = previousCount - customers.length;
+  const addedStrikes = spilled + justMissed;
+  if (addedStrikes) {
+    strikes = Math.min(strikeLimit, strikes + addedStrikes);
+    if (strikes === strikeLimit) {
+      finish("Three strikes. Game over.");
+      return;
+    }
+    const event = spilled
+      ? "Beer spilled."
+      : "A customer reached the bar without a beer.";
+    status.textContent = `${event} Strike ${strikes} of ${strikeLimit}.`;
+  } else if (served !== previouslyServed) {
     status.textContent = currentLevel() > level
       ? `Level ${currentLevel()}. Customers are moving faster.`
       : "Beer served.";
   }
-  const previousCount = customers.length;
-  customers = customers.filter(customer => customer.x > barEdge);
-  const justMissed = previousCount - customers.length;
-  if (justMissed) {
-    missed = Math.min(missLimit, missed + justMissed);
-    status.textContent = "A customer reached the bar without a beer.";
-    if (missed === missLimit) {
-      finish("Three customers reached the bar. Try a new game.");
-      return;
-    }
-  }
-  if (justMissed || served !== previouslyServed) updateControls();
+  if (addedStrikes || served !== previouslyServed) updateControls();
 }
 
 function frame(timestamp) {
