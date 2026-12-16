@@ -19,7 +19,12 @@ const entrance = board.width - 32;
 const pourTime = 0.36;
 const servesPerLevel = 5;
 const missLimit = 3;
-const coats = ["#6ba69d", "#c4738c", "#768db7", "#ba925c"];
+const outfits = [
+  { coat: "#36a98c", shade: "#1d6c63", skin: "#efb982", hair: "#392235", hat: "#db6954" },
+  { coat: "#a685c3", shade: "#685385", skin: "#b97955", hair: "#30232c", hat: "#e4a44c" },
+  { coat: "#e58a55", shade: "#905336", skin: "#f5c9a1", hair: "#5b3a2d", hat: "#41a797" },
+  { coat: "#5599c1", shade: "#305e83", skin: "#d89c72", hair: "#2d2631", hat: "#b879a8" },
+];
 let phase = "ready";
 let lane = 2;
 let served = 0;
@@ -40,59 +45,150 @@ function rect(color, x, y, width, height) {
   context.fillRect(Math.round(x), Math.round(y), width, height);
 }
 
+function polygon(color, points) {
+  context.fillStyle = color;
+  context.beginPath();
+  context.moveTo(...points[0]);
+  for (const point of points.slice(1)) context.lineTo(...point);
+  context.closePath();
+  context.fill();
+}
+
 function drawMug(x, y, fill = 1) {
-  rect("#fff3dc", x + 14, y + 5, 7, 10);
-  rect("#2f211e", x + 16, y + 7, 3, 6);
-  rect("#f1ce93", x, y + 2, 16, 17);
+  rect("#351e24", x - 1, y + 18, 22, 3);
+  rect("#e6b56f", x + 14, y + 5, 7, 10);
+  rect("#382321", x + 16, y + 7, 3, 6);
+  rect("#c98c46", x, y + 2, 16, 17);
+  rect("#674333", x + 2, y + 3, 12, 13);
+  rect("#ffe1a6", x + 2, y + 2, 2, 14);
   const level = Math.round(fill * 12);
   if (level > 0) {
-    rect("#f4a63e", x + 2, y + 16 - level, 12, level);
-    rect("#fff4d1", x + 2, y + 14 - level, 12, 3);
+    rect("#d47d24", x + 3, y + 16 - level, 11, level);
+    rect("#ffc647", x + 4, y + 16 - level, 3, level);
+    rect("#fff1ca", x + 1, y + 14 - level, 14, 3);
+    if (fill === 1) rect("#fff8e4", x + 4, y, 8, 3);
   }
 }
 
 function drawCustomer(customer) {
   const { x, counter, number } = customer;
-  const sway = Math.sin(elapsed * 10 + number * 2);
-  const y = laneY[counter] + Math.round(sway * 2);
-  rect("#241d31", x - 16, y + 19, 34, 5);
-  rect("#201c2c", x - 9, y + 11, 7, 11);
-  rect("#201c2c", x + 3, y + 11 + Math.round(sway * 2), 7, 11);
-  rect(coats[number % coats.length], x - 12, y - 4, 24, 18);
-  rect("#b77958", x - 10, y - 19, 18, 16);
-  rect("#ebbb8b", x - 9, y - 17, 14, 13);
-  rect("#3d2927", x - 10, y - 22, 19, 6);
-  rect("#221925", x - 7, y - 12, 3, 3);
-  rect("#a85457", x - 10, y - 8, 4, 3);
+  const outfit = outfits[number % outfits.length];
+  const stride = Math.floor(elapsed * 8 + number) % 2 ? 3 : -3;
+  const impatient = x < barEdge + 73;
+  const y = laneY[counter] + (stride > 0 ? 1 : 0);
+  rect("#253235", x - 15, laneY[counter] + 21, 33, 4);
+  rect("#262538", x - 8 + stride, y + 11, 7, 10);
+  rect("#262538", x + 4 - stride, y + 11, 7, 10);
+  rect("#685448", x - 11 + stride, y + 19, 10, 3);
+  rect("#685448", x + 1 - stride, y + 19, 10, 3);
+  rect(outfit.shade, x - 12, y - 7, 26, 21);
+  rect(outfit.coat, x - 10, y - 6, 21, 16);
+  rect("#f2dcab", x - 7, y - 6, 5, 8);
+  rect(outfit.shade, x + 3, y - 1, 8, 9);
+  rect(outfit.skin, x + 3, y + 6, 6, 4);
+
+  rect(outfit.hair, x - 10, y - 24, 20, 18);
+  rect(outfit.skin, x - 10, y - 20, 16, 14);
+  rect(outfit.skin, x - 13, y - 15, 5, 5);
+  rect("#382633", x - 8, y - 17, 3, 3);
+  rect("#7c4137", x - 10, y - 9, 6, 2);
+  if (number % 2 === 0) {
+    rect(outfit.hat, x - 11, y - 26, 20, 6);
+    rect(outfit.hat, x - 15, y - 22, 25, 3);
+  } else {
+    rect(outfit.hat, x - 8, y - 26, 17, 4);
+    rect("#edc17b", x - 8, y - 23, 17, 2);
+  }
+
+  if (impatient) {
+    rect(outfit.shade, x - 19, y - 6, 10, 5);
+    rect(outfit.skin, x - 21, y - 11, 5, 8);
+    rect("#fff1ca", x - 20, y - 21, 2, 8);
+    rect("#ffb75a", x - 20, y - 11, 2, 2);
+  }
 }
 
 function drawBartender() {
   const y = laneY[lane];
-  rect("#36576c", 38, y - 2, 31, 23);
-  rect("#fff2d9", 46, y - 2, 15, 23);
-  rect("#e2a679", 45, y - 25, 17, 22);
-  rect("#75452f", 43, y - 27, 20, 8);
-  rect("#2b202a", 55, y - 17, 3, 4);
-  rect("#2b202a", 52, y - 9, 8, 3);
-  rect("#d18a52", 60, y + 5, 15, 7);
+  const atTap = pouring?.counter === lane;
+  rect("#202b35", 30, y + 22, 37, 4);
+  rect("#241b2c", 39, y + 12, 8, 11);
+  rect("#241b2c", 53, y + 12, 8, 11);
+  rect("#b48c66", 36, y + 21, 13, 3);
+  rect("#b48c66", 53, y + 21, 12, 3);
+  rect("#d4bd91", 37, y - 6, 27, 21);
+  rect("#fff0cc", 40, y - 7, 20, 19);
+  rect("#286d60", 46, y - 4, 16, 18);
+  rect("#73c7a0", 46, y - 7, 14, 4);
+  rect("#388f78", 49, y + 3, 9, 4);
+  rect("#cb875d", 43, y - 23, 20, 17);
+  rect("#f3bf8c", 47, y - 22, 16, 15);
+  rect("#f3bf8c", 63, y - 16, 4, 4);
+  rect("#37293c", 58, y - 18, 3, 3);
+  rect("#7b5345", 57, y - 11, 7, 3);
+  rect("#374365", 41, y - 28, 23, 6);
+  rect("#566c96", 46, y - 31, 15, 4);
+  rect("#795389", 61, y - 24, 7, 3);
+  rect("#fff0cc", 62, y, 7, 7);
+  rect("#e2a274", 67, y + (atTap ? -8 : 3), atTap ? 18 : 10, 5);
+}
+
+function drawRoom() {
+  rect("#142b35", 0, 0, board.width, board.height);
+  rect("#244c50", 8, 8, board.width - 16, board.height - 16);
+  rect("#153638", 15, 16, 99, board.height - 32);
+  rect("#366364", 12, 14, 4, board.height - 28);
+  rect("#213b49", 614, 16, 15, board.height - 32);
+  rect("#6a5551", 12, board.height - 13, board.width - 24, 3);
+  for (let x = 36; x < board.width - 16; x += 46) {
+    rect("#2e5558", x, 9, 2, 12);
+    rect("#395f60", x + 3, 11, 17, 2);
+  }
+}
+
+function drawCounter(counter) {
+  const y = laneY[counter];
+  const active = counter === lane;
+  const danger = customers.some(customer => customer.counter === counter && customer.x < barEdge + 73);
+
+  // The walkway is behind the beveled wooden counter.
+  rect("#315254", barEdge, y - 27, counterEnd - barEdge, 51);
+  for (let x = 123; x < counterEnd; x += 47) {
+    rect("#294649", x, y - 13, 37, 2);
+    rect("#3b5a59", x + 9, y + 4, 28, 2);
+  }
+  rect(danger ? "#794944" : "#395c5a", barEdge, y - 27, 67, 51);
+  if (danger) rect("#e9a65b", barEdge + 65, y - 26, 2, 48);
+
+  rect("#203a3c", 582, y - 26, 35, 24);
+  rect("#4f675c", 584, y - 24, 29, 3);
+  rect("#263843", 589, y - 18, 21, 16);
+  rect("#67585a", 592, y - 17, 2, 15);
+  rect("#67585a", 603, y - 17, 2, 15);
+
+  // Each tap sits in its own brass-lined recess.
+  rect("#112b34", 78, y - 30, 30, 38);
+  rect("#27474a", 81, y - 28, 24, 34);
+  rect(active ? "#f5c572" : "#a48059", 83, y - 22, 11, 19);
+  rect("#e3ba76", 88, y - 21, 12, 4);
+  rect("#bb8a52", 97, y - 20, 4, 11);
+  rect("#d18e56", 80, y - 2, 20, 4);
+  rect("#65484a", 79, y + 2, 24, 3);
+
+  rect("#1e3038", 29, y + 38, counterEnd - 22, 7);
+  rect("#633229", 32, y + 25, counterEnd - 32, 15);
+  for (let x = 40; x < counterEnd - 8; x += 28) {
+    rect("#743b2c", x, y + 29, 19, 8);
+    rect("#a75633", x, y + 29, 2, 8);
+  }
+  rect("#3d2930", 32, y + 39, counterEnd - 32, 3);
+  polygon("#a95934", [[26, y + 18], [counterEnd - 4, y + 18], [counterEnd + 5, y + 27], [33, y + 27]]);
+  rect(active ? "#ffc573" : "#cc854d", 33, y + 26, counterEnd - 28, 2);
 }
 
 function drawBoard() {
-  rect("#191626", 0, 0, board.width, board.height);
-  rect("#35273a", 22, 28, 89, board.height - 48);
-  for (let counter = 0; counter < laneY.length; counter += 1) {
-    const y = laneY[counter];
-    const danger = customers.some(customer => customer.counter === counter && customer.x < barEdge + 73);
-    rect("#3b2d42", barEdge, y - 28, 501, 53);
-    rect(danger ? "#793d4a" : "#443244", barEdge, y - 28, 64, 53);
-    rect("#734b39", 26, y + 25, counterEnd - 26, 14);
-    rect(counter === lane ? "#ffd077" : "#a16a49", 26, y + 25, counterEnd - 26, 4);
-    rect("#957e74", 84, y - 22, 7, 21);
-    rect("#d4ba96", 84, y - 23, 16, 5);
-    rect("#c7a67c", 97, y - 23, 4, 10);
-    rect("#d4ba96", 80, y - 2, 15, 4);
-    for (let x = barEdge + 78; x < 600; x += 31) rect("#544054", x, y + 19, 12, 2);
-  }
+  drawRoom();
+  for (let counter = 0; counter < laneY.length; counter += 1) drawCounter(counter);
   const visibleCustomers = phase === "ready"
     ? [{ x: 441, counter: 0, number: 0 }, { x: 565, counter: 2, number: 1 }, { x: 507, counter: 4, number: 2 }]
     : customers;

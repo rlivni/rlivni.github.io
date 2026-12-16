@@ -26,12 +26,12 @@
   max-height: calc(100% - 1rem);
   padding: clamp(.65rem, 2vw, 1.15rem);
   border: 4px ridge #c6a779;
-  background: #21192a;
+  background: #18353b;
   color: #fff3dc;
   font: .95rem/1.4 "Courier New", Courier, monospace;
 }
 
-#beer-man::backdrop { background: #100e1cbb; }
+#beer-man::backdrop { background: #0f1e26c4; }
 
 .beer-heading, .beer-hud, .beer-actions, .beer-controls {
   display: flex;
@@ -67,7 +67,7 @@
   height: auto;
   margin-block-start: .55rem;
   border: 2px solid #aa7758;
-  background: #191626;
+  background: #142b35;
   image-rendering: pixelated;
 }
 
