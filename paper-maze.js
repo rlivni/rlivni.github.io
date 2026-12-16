@@ -80,11 +80,19 @@ function drawBoard() {
     drawTile(scanner.cell, "#fff5da", 10, 10, 4, 3);
   }
 
-  drawTile(player, "#429d9c", 4, 11, 16, 10);
-  drawTile(player, "#a8f1d1", 6, 3, 12, 13);
-  drawTile(player, "#247474", 8, 7, 8, 4);
-  drawTile(player, "#a8f1d1", 7, 19, 3, 3);
-  drawTile(player, "#a8f1d1", 14, 19, 3, 3);
+  // A frothy beer mug with a handle, a face, and two walking feet.
+  drawTile(player, "#f6ce83", 16, 7, 7, 10);
+  drawTile(player, "#121b31", 18, 9, 3, 6);
+  drawTile(player, "#b36d31", 3, 6, 15, 14);
+  drawTile(player, "#f2aa3d", 4, 7, 13, 11);
+  drawTile(player, "#fff0c8", 2, 4, 17, 4);
+  drawTile(player, "#fffaf0", 5, 2, 11, 4);
+  drawTile(player, "#ffda79", 5, 9, 2, 7);
+  drawTile(player, "#5b301d", 8, 10, 2, 3);
+  drawTile(player, "#5b301d", 13, 10, 2, 3);
+  drawTile(player, "#5b301d", 10, 15, 3, 1);
+  drawTile(player, "#fff0c8", 5, 20 + turn % 2, 4, 2);
+  drawTile(player, "#fff0c8", 12, 21 - turn % 2, 4, 2);
 }
 
 function resetPositions() {
