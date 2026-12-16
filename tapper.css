@@ -10,7 +10,7 @@
   margin-block-end: 0;
 }
 
-#open-beer-man, #beer-man button {
+#open-tapper, #tapper button {
   padding: .4rem .7rem;
   border: 2px outset #ddd;
   border-radius: 0;
@@ -20,29 +20,29 @@
   cursor: pointer;
 }
 
-#beer-man {
+#tapper {
   box-sizing: border-box;
   width: min(49rem, calc(100% - 1rem));
   max-height: calc(100% - 1rem);
   padding: clamp(.65rem, 2vw, 1.15rem);
   border: 4px ridge #c6a779;
-  background: #18353b;
+  background: #252c45;
   color: #fff3dc;
   font: .95rem/1.4 "Courier New", Courier, monospace;
 }
 
-#beer-man::backdrop { background: #0f1e26c4; }
+#tapper::backdrop { background: #0f1e26c4; }
 
-.beer-heading, .beer-hud, .beer-actions, .beer-controls {
+.tapper-heading, .tapper-hud, .tapper-actions, .tapper-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .45rem .7rem;
 }
 
-.beer-heading, .beer-hud { justify-content: space-between; }
+.tapper-heading, .tapper-hud { justify-content: space-between; }
 
-#beer-man h2 {
+#tapper h2 {
   margin: 0;
   padding: 0;
   border: 0;
@@ -51,9 +51,9 @@
   font: bold clamp(1.4rem, 4vw, 2rem)/1.2 "Courier New", Courier, monospace;
 }
 
-#beer-man p { margin-block: .55rem; }
+#tapper p { margin-block: .55rem; }
 
-.beer-score {
+.tapper-score {
   display: flex;
   flex-wrap: wrap;
   gap: .25rem 1rem;
@@ -61,33 +61,33 @@
   font-weight: bold;
 }
 
-#beer-board {
+#tapper-board {
   display: block;
   width: 100%;
   height: auto;
   margin-block-start: .55rem;
   border: 2px solid #aa7758;
-  background: #142b35;
+  background: #1c263b;
   image-rendering: pixelated;
 }
 
-.beer-controls {
+.tapper-controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-block-start: .55rem;
 }
 
-#beer-man .beer-controls button {
+#tapper .tapper-controls button {
   min-height: 44px;
   padding-inline: .25rem;
   touch-action: manipulation;
 }
 
-#beer-man .beer-controls button:nth-child(2) {
+#tapper .tapper-controls button:nth-child(2) {
   background: #ffd077;
   color: #321a11;
 }
 
-#beer-man button:disabled { opacity: .5; cursor: default; }
-#beer-man :focus-visible { outline: 2px dashed #ffd077; outline-offset: 3px; }
-#beer-status { min-height: 1.4em; }
+#tapper button:disabled { opacity: .5; cursor: default; }
+#tapper :focus-visible { outline: 2px dashed #ffd077; outline-offset: 3px; }
+#tapper-status { min-height: 1.4em; }
