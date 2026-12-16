@@ -128,10 +128,11 @@ for(const id of ['search','year','category'])$(id).addEventListener(id==='search
     <h2 id="beer-title">Beer Man</h2>
     <form method="dialog"><button type="submit">Close</button></form>
   </div>
-  <p id="beer-instructions">Serve 15 customers before three reach the bar. Use ↑ and ↓ to switch taps and Space to pour, or use the buttons below.</p>
+  <p id="beer-instructions">Serve customers across five counters. Customers come faster every five beers served. A spill or three unserved arrivals ends the round. Use ↑ and ↓ to switch taps and Space to pour, or use the buttons below.</p>
   <div class="beer-hud">
     <div class="beer-score">
-      <span>Served <strong id="beer-served">0/15</strong></span>
+      <span>Served <strong id="beer-served">0</strong></span>
+      <span>Level <strong id="beer-level">1</strong></span>
       <span>Missed <strong id="beer-missed">0/3</strong></span>
     </div>
     <div class="beer-actions">
@@ -139,7 +140,7 @@ for(const id of ['search','year','category'])$(id).addEventListener(id==='search
       <button type="button" id="beer-pause" disabled>Pause</button>
     </div>
   </div>
-  <canvas id="beer-board" width="640" height="316" tabindex="0" role="img" aria-label="Three bar counters with approaching customers" aria-describedby="beer-instructions"></canvas>
+  <canvas id="beer-board" width="640" height="398" tabindex="0" role="img" aria-label="Five bar counters with approaching customers" aria-describedby="beer-instructions"></canvas>
   <div class="beer-controls" role="group" aria-label="Beer Man controls">
     <button type="button" id="beer-up" disabled>↑ Up</button>
     <button type="button" id="beer-pour" disabled>Pour</button>
@@ -147,5 +148,5 @@ for(const id of ['search','year','category'])$(id).addEventListener(id==='search
   </div>
   <p id="beer-status" role="status">Press Start when you’re ready.</p>
 </dialog>
-<script type="module" src="beer-man.js"></script>
+<script type="module" src="beer-man.js?v=endless"></script>
 </body></html>
