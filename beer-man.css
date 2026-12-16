@@ -1,0 +1,93 @@
+.publication-heading {
+  display: flex;
+  align-items: stretch;
+  gap: .5rem;
+  margin-block-end: .5rem;
+}
+
+.publication-heading h2 {
+  flex: 1;
+  margin-block-end: 0;
+}
+
+#open-beer-man, #beer-man button {
+  padding: .4rem .7rem;
+  border: 2px outset #ddd;
+  border-radius: 0;
+  background: #eee;
+  color: #000080;
+  font: bold .875rem/1.4 "Courier New", Courier, monospace;
+  cursor: pointer;
+}
+
+#beer-man {
+  box-sizing: border-box;
+  width: min(49rem, calc(100% - 1rem));
+  max-height: calc(100% - 1rem);
+  padding: clamp(.65rem, 2vw, 1.15rem);
+  border: 4px ridge #c6a779;
+  background: #21192a;
+  color: #fff3dc;
+  font: .95rem/1.4 "Courier New", Courier, monospace;
+}
+
+#beer-man::backdrop { background: #100e1cbb; }
+
+.beer-heading, .beer-hud, .beer-actions, .beer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .7rem;
+}
+
+.beer-heading, .beer-hud { justify-content: space-between; }
+
+#beer-man h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ffd077;
+  font: bold clamp(1.4rem, 4vw, 2rem)/1.2 "Courier New", Courier, monospace;
+}
+
+#beer-man p { margin-block: .55rem; }
+
+.beer-score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  color: #ffdba1;
+  font-weight: bold;
+}
+
+#beer-board {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block-start: .55rem;
+  border: 2px solid #aa7758;
+  background: #191626;
+  image-rendering: pixelated;
+}
+
+.beer-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block-start: .55rem;
+}
+
+#beer-man .beer-controls button {
+  min-height: 44px;
+  padding-inline: .25rem;
+  touch-action: manipulation;
+}
+
+#beer-man .beer-controls button:nth-child(2) {
+  background: #ffd077;
+  color: #321a11;
+}
+
+#beer-man button:disabled { opacity: .5; cursor: default; }
+#beer-man :focus-visible { outline: 2px dashed #ffd077; outline-offset: 3px; }
+#beer-status { min-height: 1.4em; }
