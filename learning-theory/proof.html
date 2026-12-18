@@ -54,7 +54,7 @@
           <tr><td>Take the union over hypotheses and use the arithmetic step with <var>k = 2|H|</var> for two tails or <var>k = |H|</var> for one.</td><td><code>finite_hasRate</code></td></tr>
         </tbody>
       </table>
-      <p>The union bound allows all hypotheses to use the same sample. Only the observations need to be independent. The <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Theorems/Finite.lean">finite-class proof</a> derives the tails from <a href="https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Probability/Moments/SubGaussian.lean">mathlib’s concentration lemmas</a>.</p>
+      <p>The union bound allows all hypotheses to use the same sample. Only the observations need to be independent. The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Theorems/Finite.lean">finite-class proof</a> derives the tails from <a href="https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Probability/Moments/SubGaussian.lean">mathlib’s concentration lemmas</a>.</p>
     </section>
 
     <section aria-labelledby="lean-proof">
@@ -79,20 +79,20 @@ theorem lectureEight :
         <li><code>rw [hc] at hrate</code> replaces the cardinality by eight in the conclusion.</li>
         <li><code>exact hrate</code> supplies the proof. Lean can unfold <code>finiteRate 8 true</code> and <code>N8</code> to the same rate.</li>
       </ol>
-      <p>With one tail the library gives <code>eight_upper</code> at <code>N8Upper</code>. Replacing three by <var>d</var> gives <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Examples/FiniteFamily.lean"><code>binaryFamily_upper d</code></a>. The <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Examples/Indexed.lean">indexed theory</a> also collects the two-sided results into one theorem for all <var>d</var>.</p>
+      <p>With one tail the library gives <code>eight_upper</code> at <code>N8Upper</code>. Replacing three by <var>d</var> gives <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Examples/FiniteFamily.lean"><code>binaryFamily_upper d</code></a>. The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Examples/Indexed.lean">indexed theory</a> also collects the two-sided results into one theorem for all <var>d</var>.</p>
 
       <h3 id="complexity">Could a complexity argument improve the rate?</h3>
       <p>For all Boolean maps on <var>d</var> inputs the VC dimension is exactly <var>d</var>. Counting already gives logarithmic class size <var>d log 2</var>. When many hypotheses give the same predictions on a sample, we can instead count the distinct labelings they induce, called traces.</p>
-      <p>Chat can first prove <code>HasVCBound predict d</code>. The <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Complexity/VC.lean">growth theorem</a> and the <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Complexity/VCToRademacher.lean">empirical Rademacher bound</a> then apply to the binary prediction map, with a nonempty class for the latter. The <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Theorems/VCExponential.lean">exponential VC rate</a> requires a finite input space with measurable singletons. Its sample threshold is independent of the number of inputs. This hypothesis matters when we turn to ℝ<sup><var>d</var></sup>.</p>
+      <p>Chat can first prove <code>HasVCBound predict d</code>. The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Complexity/VC.lean">growth theorem</a> and the <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Complexity/VCToRademacher.lean">empirical Rademacher bound</a> then apply to the binary prediction map, with a nonempty class for the latter. The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Theorems/VCExponential.lean">exponential VC rate</a> requires a finite input space with measurable singletons. Its sample threshold is independent of the number of inputs. This hypothesis matters when we turn to ℝ<sup><var>d</var></sup>.</p>
 
       <details>
         <summary>What does a Rademacher bound still require?</summary>
-        <p>Suppose Chat gives us <code>P.HasRademacherBound R</code>. To get a uniform rate on a general observation space, the <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Complexity/Transfers.lean">transfer theorem</a> also needs a deviation bound with penalty <var>p(m,δ)</var> and a proof that <var>2R(m) + p(m,δ) ≤ ε</var> whenever <var>m ≥ N(ε,δ)</var>. For our eight hypotheses, the observation space has six elements, so we can also use the <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Theorems/RademacherFinite.lean">finite-space symmetrization theorem</a>.</p>
+        <p>Suppose Chat gives us <code>P.HasRademacherBound R</code>. To get a uniform rate on a general observation space, the <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Complexity/Transfers.lean">transfer theorem</a> also needs a deviation bound with penalty <var>p(m,δ)</var> and a proof that <var>2R(m) + p(m,δ) ≤ ε</var> whenever <var>m ≥ N(ε,δ)</var>. For our eight hypotheses, the observation space has six elements, so we can also use the <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Theorems/RademacherFinite.lean">finite-space symmetrization theorem</a>.</p>
       </details>
 
       <h3 id="adaptive-proof">What if the training error is zero?</h3>
       <p>Keep <code>finiteClass.HasRate</code> and add <code>(score := consistentScore finiteClass)</code>. The threshold family <code>finiteAdaptiveRate 8</code> is fixed. Lean infers from the type of <code>consistentScore finiteClass</code> that the score reads the sample. The score selects the branch, so the proof must cover both branches at once.</p>
-      <p>For any fixed classifier with population error greater than <var>ε</var>, the probability of zero training mistakes is at most <var>(1−ε)<sup>m</sup></var>. Allocate <var>δ/2</var> to the union of these events and <var>δ/2</var> to the ordinary upper deviation. The resulting <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Theorems/AdaptiveFinite.lean">sample-dependent proof</a>, specialized as <code>eight_adaptive</code>, allows either branch to be used after training. We have kept the same family of distributions.</p>
+      <p>For any fixed classifier with population error greater than <var>ε</var>, the probability of zero training mistakes is at most <var>(1−ε)<sup>m</sup></var>. Allocate <var>δ/2</var> to the union of these events and <var>δ/2</var> to the ordinary upper deviation. The resulting <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Theorems/AdaptiveFinite.lean">sample-dependent proof</a>, specialized as <code>eight_adaptive</code>, allows either branch to be used after training. We have kept the same family of distributions.</p>
       <p>We can now answer <a href="./">the opening question</a>. At <var>ε = 0.1</var> and <var>δ = 0.05</var>, the consistent branch needs <a href="bounds.html#sample-threshold">58 examples</a>. At <var>m = 100</var>, the probability that <em>any</em> classifier fits perfectly and has error greater than 0.1 is at most 0.05. This is a joint failure bound over the draw of <var>S</var>. It does not assert a 95% conditional probability given that an ERM fits.</p>
       <p>What if we assume realizability in advance? Then every ERM fits almost surely. We can spend all of <var>δ</var> on consistency. The theorem <code>eight_realizable</code> gives <var>⌈log(8/δ)/ε⌉</var>, or 51 examples, for every ERM on <code>finiteClass.realizable</code>.</p>
     </section>
@@ -104,7 +104,7 @@ theorem lectureEight :
       <div class="formula">{ A(S) } ⊆ ERM(S) ⊆ H</div>
       <p>The first inclusion needs a learner that always selects an empirical minimizer. The second holds even if the set of minimizers is empty. The <a href="bounds.html#eligibility">counts 1, 2 and 8</a> illustrate the inclusions on one sample. The proof uses inclusion on every sample.</p>
       <div class="code-block">
-        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/lectures/proof/restriction_code.lean">From all hypotheses to an ERM selector</a></span><button type="button" data-copy="restriction-code" hidden>Copy Lean</button></div>
+        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/proof/restriction_code.lean">From all hypotheses to an ERM selector</a></span><button type="button" data-copy="restriction-code" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="From all hypotheses to an ERM selector"><code id="restriction-code">import LearningTheory.Standard
 open LearningTheory
 
@@ -127,7 +127,7 @@ theorem selectedGap (A : ERMSelector finiteClass) :
       <div class="formula">N<sub>R∪T</sub>(ε,δ) = max { N<sub>R</sub>(ε,δ/2), N<sub>T</sub>(ε,δ/2) }.</div>
       <p>Now suppose the two proofs concern complementary cases Q(D) and ¬Q(D). Only one proof applies to a fixed D. We can spend δ in each case and still use the larger threshold across laws.</p>
       <div class="code-block">
-        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/lectures/proof/regions.lean">Union on the sample versus cases on the law</a></span><button type="button" data-copy="proof-regions" hidden>Copy Lean</button></div>
+        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/proof/regions.lean">Union on the sample versus cases on the law</a></span><button type="button" data-copy="proof-regions" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Union on the sample versus cases on the law"><code id="proof-regions">import LearningTheory.Standard
 open LearningTheory MeasureTheory
 
@@ -148,7 +148,7 @@ example (Q : ProbabilityMeasure Z → Prop)
       <h3 id="projection">Can we forget the law?</h3>
       <p>Let π drop D. Projection retains a tuple if <em>some</em> D completes it. Extension accepts all completions. Their composition π⁻¹(π(R)) is the smallest cylinder containing R. A theorem about that larger set transfers to R. Equality holds exactly when membership is independent of D.</p>
       <p>Projection preserves unions. For intersections it may lose the requirement of a common witness. In the <a href="problem.html#regions">two-law example</a>, h₀ minimizes population risk under one law and h₁ under the other. Among these two laws each requirement separately has a witness, but their intersection has none.</p>
-      <p>See <a href="verify.html#check-regions">the checked projection counterexample</a> and the <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Regions.lean">full calculus</a>.</p>
+      <p>See <a href="verify.html#check-regions">the checked projection counterexample</a> and the <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Regions.lean">full calculus</a>.</p>
       <h3 id="excess">Then change the objective</h3>
       <p>So far we have compared the output with its own training error. To prove learning, compare its population error with that of every competitor. The next argument uses the reverse gap inequality for the competitor.</p>
       <p>On any sample for which all absolute gaps are at most <var>ε/2</var>, every ERM <var>h<sub>S</sub></var> and every competitor <var>g</var> satisfy</p>
@@ -156,7 +156,7 @@ example (Q : ProbabilityMeasure Z → Prop)
         <var>err<sub>D</sub>(h<sub>S</sub>) ≤ err<sub>S</sub>(h<sub>S</sub>) + ε/2</var><br>
         <var>≤ err<sub>S</sub>(g) + ε/2 ≤ err<sub>D</sub>(g) + ε</var>.
       </div>
-      <p>A subtype in Lean amounts to restricting a set by a property. A member of <code>CertifiedUC</code> consists of a problem and a proof that it has the stated uniform rate. The same proof also yields the desired <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Bounds/ERM.lean">all-ERM theorem</a> directly.</p>
+      <p>A subtype in Lean amounts to restricting a set by a property. A member of <code>CertifiedUC</code> consists of a problem and a proof that it has the stated uniform rate. The same proof also yields the desired <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Bounds/ERM.lean">all-ERM theorem</a> directly.</p>
       <div class="code-block">
         <div class="code-caption"><span>Two uses of the same proof</span><button type="button" data-copy="erm-code" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Package the proof and derive the learning rate for every ERM"><code id="erm-code">import LearningTheory
@@ -176,9 +176,9 @@ theorem lectureERM :
       <details>
         <summary>Which other arguments can I use for the same class?</summary>
         <ul>
-          <li>A <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Bounds/Compression.lean"><code>CompressionScheme</code></a> reconstructs a hypothesis from selected observations and side information. If its output always minimizes training error, <code>CompressedERM</code> supplies an ERM selector. An argument for that selector can still leave other minimizers uncontrolled.</li>
-          <li>With a fixed prior on the eight hypotheses, <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Theorems/FinitePACBayes.lean"><code>finite_pacBayes</code></a> bounds the posterior-averaged gap simultaneously for posteriors supported on the prior. A point mass recovers a statement for one classifier.</li>
-          <li>For a specified learner we can use <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Bounds/Stability.lean">replace-one stability</a> to bound the expected gap under the stated integrability assumptions. This gives another route to the expectation argument below.</li>
+          <li>A <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Bounds/Compression.lean"><code>CompressionScheme</code></a> reconstructs a hypothesis from selected observations and side information. If its output always minimizes training error, <code>CompressedERM</code> supplies an ERM selector. An argument for that selector can still leave other minimizers uncontrolled.</li>
+          <li>With a fixed prior on the eight hypotheses, <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Theorems/FinitePACBayes.lean"><code>finite_pacBayes</code></a> bounds the posterior-averaged gap simultaneously for posteriors supported on the prior. A point mass recovers a statement for one classifier.</li>
+          <li>For a specified learner we can use <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Bounds/Stability.lean">replace-one stability</a> to bound the expected gap under the stated integrability assumptions. This gives another route to the expectation argument below.</li>
         </ul>
       </details>
 
@@ -187,12 +187,12 @@ theorem lectureERM :
       <div class="formula">
         <var>𝔼 L<sub>D</sub>(h<sub>S</sub>)</var> <var>≤ 𝔼 L<sub>S</sub>(g) + α + β</var> <var>= L<sub>D</sub>(g) + α + β</var>.
       </div>
-      <p>The <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Theorems/ExpectedLearning.lean">expectation proof</a> uses integrability and the unbiasedness of the empirical loss at a fixed comparator.</p>
+      <p>The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Theorems/ExpectedLearning.lean">expectation proof</a> uses integrability and the unbiasedness of the empirical loss at a fixed comparator.</p>
 
       <h3 id="probability-transfer">Where does the extra term come from?</h3>
       <p>On an individual sample the comparator’s empirical loss can exceed its population loss. If the upper gap of <var>h<sub>S</sub></var> is at most <var>β</var>, then</p>
       <div class="formula"><var>L<sub>D</sub>(h<sub>S</sub>) − L<sub>D</sub>(g)</var> <var>≤ α + β</var> <var>+ [L<sub>S</sub>(g) − L<sub>D</sub>(g)]</var>.</div>
-      <p>For bounded losses, the <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Theorems/Comparator.lean">comparator proof</a> chooses a fixed <var>κ/2</var>-near-minimizer for <var>D</var> before sampling. Hoeffding controls its reverse deviation at <var>κ/2</var>. Together these cost <var>κ</var>, even when the population infimum is unattained.</p>
+      <p>For bounded losses, the <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Theorems/Comparator.lean">comparator proof</a> chooses a fixed <var>κ/2</var>-near-minimizer for <var>D</var> before sampling. Hoeffding controls its reverse deviation at <var>κ/2</var>. Together these cost <var>κ</var>, even when the population infimum is unattained.</p>
       <details>
         <summary>Can an exact ERM have a small absolute gap and a larger excess error?</summary>
         <p>Put all mass on one input and draw its label with probability <var>1/4</var> of being positive. At <var>m = 4</var> let the ERM choose the majority label, breaking ties in favor of positive. If <var>K</var> counts positive labels, the selected classifier’s absolute gap is <var>|K/4 − 1/4|</var>. It exceeds <var>1/4</var> only for <var>K ≥ 3</var>, with probability <var>13/256</var>.</p>
@@ -235,19 +235,19 @@ theorem lecturePerceptron (d : ℕ) {γ : ℝ} (hγ : 0 &lt; γ) :
       (randomPerceptron d) (perceptronRates γ) :=
   perceptron_rate d hγ</code></pre>
       </div>
-      <p>The <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Models/Linear.lean">Perceptron proof</a> takes probability over the sample and the independent choice of time. A <a href="bounds.html#sample-score">training-margin claim</a> would have to cover all qualifying weights and levels simultaneously. The mistake argument only follows the iterates of this learner.</p>
+      <p>The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Models/Linear.lean">Perceptron proof</a> takes probability over the sample and the independent choice of time. A <a href="bounds.html#sample-score">training-margin claim</a> would have to cover all qualifying weights and levels simultaneously. The mistake argument only follows the iterates of this learner.</p>
 
       <details>
         <summary>What would prove the training-margin statement?</summary>
-        <p>Ask for a bound on <var>err<sub>D</sub>(w)</var> by the fraction of examples with normalized signed margin at most <var>γ</var>, plus <var>ε</var>. It must hold on one event for all vectors and all positive cutoffs whose rate threshold is met. If the minimum training margin exceeds <var>γ</var>, that fraction is zero. The library proves this implication in <code>linearMarginClaim_of_surrogate</code>. A specific rate still needs the simultaneous bound as an input.</p>
+        <p>Ask for a bound on <var>err<sub>D</sub>(w)</var> by the fraction of examples with normalized signed margin at most <var>γ</var>, plus <var>ε</var>. It must hold on one joint-accuracy event for all vectors and all positive cutoffs whose rate threshold is met. If the minimum training margin exceeds <var>γ</var>, that fraction is zero. The library proves this implication in <code>linearMarginClaim_of_surrogate</code>. A specific rate still needs the simultaneous bound as an input.</p>
       </details>
 
       <h3 id="net-proof">SCO with a finite cover</h3>
       <p>First recover the <a href="bounds.html#net-rate">uniform rate</a> without specifying an algorithm. Take a fixed <var>ε/4</var>-net of the unit ball with feasible centers. Apply the finite-class theorem at tolerance <var>ε/2</var> to the centers. Moving from any center to a point within <var>ε/4</var> changes each of the population and empirical risks by at most <var>ε/4</var>. The two errors sum to the remaining half of the budget.</p>
-      <p>In Lean, <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Models/StochasticConvexOptimization/Uniform.lean"><code>ConvexModel.uniform_of_net</code></a> takes the covering, range and Lipschitz proofs. To derive a learning guarantee for every ERM by the earlier argument, request both tails and use half the desired accuracy. Next we ask what we can prove without covering the domain.</p>
+      <p>In Lean, <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Models/StochasticConvexOptimization/Uniform.lean"><code>ConvexModel.uniform_of_net</code></a> takes the covering, range and Lipschitz proofs. To derive a learning guarantee for every ERM by the earlier argument, request both tails and use half the desired accuracy. Next we ask what we can prove without covering the domain.</p>
 
       <h3 id="gd-proof">SCO with full-batch gradient descent</h3>
-      <p>Take the unit ball, start at zero and assume convex losses in <var>[0,1]</var> with selected subgradients of norm at most one. For <var>T</var> full-batch projected subgradient updates of constant step size <var>η &gt; 0</var>, the <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Models/StochasticConvexOptimization/GradientDescent.lean">GD proof</a> gives, on each sample,</p>
+      <p>Take the unit ball, start at zero and assume convex losses in <var>[0,1]</var> with selected subgradients of norm at most one. For <var>T</var> full-batch projected subgradient updates of constant step size <var>η &gt; 0</var>, the <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Models/StochasticConvexOptimization/GradientDescent.lean">GD proof</a> gives, on each sample,</p>
       <div class="formula"><var>F̂<sub>m</sub>(w̄<sub>T</sub>) − inf<sub>w</sub> F̂<sub>m</sub>(w)</var> <var>≤ 1/(2Tη) + η/2</var>.</div>
       <p>Here <var>w̄<sub>T</sub></var> averages the pre-update points. Taking <var>T = m</var> and <var>η = 1/√m</var> gives empirical suboptimality at most <var>1/√m</var>. The theorem <code>gd_inverseRoot_optimizationRate</code> supplies <code>hm</code> in the preceding transfer. We still need a gap proof <code>hg</code>.</p>
 
@@ -255,9 +255,9 @@ theorem lecturePerceptron (d : ℕ) {γ : ℝ} (hγ : 0 &lt; γ) :
       <p>For <a href="bounds.html#sgd">one-pass projected SGD</a>, the descent inequality instead controls the average of <var>f(w<sub>t</sub>,z<sub>t</sub>) − f(w<sup>★</sup>,z<sub>t</sub>)</var> against a population minimizer. Each difference uses a fresh example and lies in <var>[−1,1]</var>. Conditional on the previous observations its mean is <var>F(w<sub>t</sub>) − F(w<sup>★</sup>)</var>.</p>
       <p>Concentration of the sum around these conditional means and convexity give, with probability at least <var>1−δ</var>,</p>
       <div class="formula"><var>F(w̄<sub>m</sub>) − F(w<sup>★</sup>)</var> <var>≤ 1/(2mη) + η/2</var> <var>+ √(2 log(1/δ)/m)</var>.</div>
-      <p>The <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/adapters/last-iterate/SCOLastIterate.lean">LastIterate adapter</a> proves that the sampling law, projected updates and average agree with the imported run. The <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/adapters/last-iterate/SCOLastIterate/Bounded.lean">bounded-loss proof</a> uses this correspondence. At <var>η = 1/√m</var> the conclusion is a learning rate for the specified learner.</p>
+      <p>The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/adapters/last-iterate/SCOLastIterate.lean">LastIterate adapter</a> proves that the sampling law, projected updates and average agree with the imported run. The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/adapters/last-iterate/SCOLastIterate/Bounded.lean">bounded-loss proof</a> uses this correspondence. At <var>η = 1/√m</var> the conclusion is a learning rate for the specified learner.</p>
       <div class="code-block">
-        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/adapters/last-iterate/lectures/sgd_code.lean">SGD application</a> in the LastIterate package</span><button type="button" data-copy="sgd-code" hidden>Copy Lean</button></div>
+        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/adapters/last-iterate/lectures/sgd_code.lean">SGD application</a> in the LastIterate package</span><button type="button" data-copy="sgd-code" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="SGD learning proof in the optional adapter"><code id="sgd-code" data-adapter>import SCOLastIterate
 import SCOLastIterate.Bounded
 open LearningTheory LearningTheory.LastIterateAdapter
@@ -290,7 +290,7 @@ theorem lectureSGD (U : ProjectedMethod M)
   </main>
 
   <footer>
-    <a href="./">Guide home</a> · <a href="https://github.com/rlivni/learning_theory/tree/4c799006ebcb03e9ddbb0388ddd66d61052c2411/lectures/proof">Lean files for this lecture</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/4c799006ebcb03e9ddbb0388ddd66d61052c2411">Lean source</a>
+    <a href="./">Guide home</a> · <a href="https://github.com/rlivni/learning_theory/tree/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/proof">Lean files for this lecture</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/97ba18c6d25f08010b2e28ac31e332c81f444e57">Lean source</a>
   </footer>
 </body>
 </html>

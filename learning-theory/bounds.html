@@ -83,11 +83,11 @@ def absoluteClaim : Prop :=
           <tr><td><code>Eligibility.output A</code></td><td>The output of the learner</td><td>1</td></tr>
         </tbody>
       </table>
-      <p>For a relation <var>R</var>, the default upper gap rate requires the following inequality whenever the sample size meets the threshold.</p>
-      <div class="formula">ℙ*<sub>S∼Dᵐ</sub> { ∃ h ∈ H with R(m,S,h) and Δ<sub>D,S</sub>(h) &gt; ε } ≤ δ.</div>
-      <p>The quantifier over hypotheses stays inside one event. The <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Eligibility.lean">eligibility definition</a> supplies <code>R.spec</code>, which proves that <code>R.check</code> tests a predicate on exactly the eligible hypotheses. The familiar rate calls below unfold to special cases of this definition.</p>
+      <p>For a relation <var>R</var>, the default upper gap rate requires the following inequality at fixed positive m, admissible D and 0 &lt; δ &lt; 1.</p>
+      <div class="formula">ℙ*<sub>S∼Dᵐ</sub> { ∃ ε &gt; 0, h ∈ H with N(ε,δ) ≤ m, R(m,S,h) and Δ<sub>D,S</sub>(h) &gt; ε } ≤ δ.</div>
+      <p>The quantifiers over accuracy and hypotheses stay inside one event. Both may be selected after seeing the sample; sample size and confidence are fixed. The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Eligibility.lean">eligibility definition</a> supplies <code>R.spec</code>, which proves that <code>R.check</code> tests a predicate on exactly the eligible hypotheses. The familiar rate calls below unfold to special cases of this definition.</p>
       <div class="code-block">
-        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/lectures/bounds/eligibility_code.lean">Rate equivalences and a custom relation</a></span><button type="button" data-copy="eligibility-code" hidden>Copy Lean</button></div>
+        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/bounds/eligibility_code.lean">Rate equivalences and a custom relation</a></span><button type="button" data-copy="eligibility-code" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Rate equivalences and a custom relation"><code id="eligibility-code">import LearningTheory.Standard
 open LearningTheory
 
@@ -114,7 +114,7 @@ def fits : Eligibility H (Sample Z) :=
       <div class="formula">ℙ*<sub>S∼Dᵐ</sub> { ∃ h with (D,A,S,h) ∈ R and L<sub>D</sub>(h) &gt; L<sub>S</sub>(h) + ε } ≤ δ.</div>
       <p>One event covers all eligible hypotheses. If none qualify on S, no failure occurs on S. The probability uses the original sampling law. A threshold depending on D may be unknown to the learner.</p>
       <div class="code-block">
-        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/lectures/bounds/regions.lean">Restriction by law and a law-dependent threshold</a></span><button type="button" data-copy="bounds-regions" hidden>Copy Lean</button></div>
+        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/bounds/regions.lean">Restriction by law and a law-dependent threshold</a></span><button type="button" data-copy="bounds-regions" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Restriction by law and a law-dependent threshold"><code id="bounds-regions">import LearningTheory.Standard
 open LearningTheory MeasureTheory
 
@@ -137,7 +137,7 @@ example (F : ProbabilityMeasure Z → UniformRate) :
       <p>For a learner restricted to a class, use <code>restrictedLearning</code> to require a witness in that class. Intersecting with an algorithm cylinder alone would allow an excluded learner to satisfy the statement vacuously.</p>
       <h3 id="finite-rate">Which direction of the gap?</h3>
       <p>The upper gap is the default in both <code>P.HasRate N</code> and <code>(uniformConvergence P).HasRate N</code>. To control |Δ<sub><var>D,S</var></sub>(<var>h</var>)|, use <code>twoSided := true</code>. The library’s two-sided rate for eight hypotheses is <code>N8 := finiteUpperRate 16</code>. The same accuracy and confidence now give <strong>289</strong>.</p>
-      <p class="small">The Lean statements use a weak inequality for the gap, as in <a href="../sco/pdf/lecture_5.pdf">SCO Lecture 5</a>. Compare the strict inequality in <a href="../clt/pdf/lecture_2.pdf">CLT Lecture 2</a>. See <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Bounds/Margin.lean">the definitions of the gap bounds</a>.</p>
+      <p class="small">The Lean statements use a weak inequality for the gap, as in <a href="../sco/pdf/lecture_5.pdf">SCO Lecture 5</a>. Compare the strict inequality in <a href="../clt/pdf/lecture_2.pdf">CLT Lecture 2</a>. See <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Bounds/Margin.lean">the definitions of the gap bounds</a>.</p>
       <h3 id="family">A rate for an indexed family</h3>
       <p>Suppose we replace three inputs by <var>d</var>. First choose <var>d</var>, which fixes the class of 2<sup><var>d</var></sup> maps. We have an ordinary rate again. We can state the whole family of bounds in one line.</p>
       <div class="code-block">
@@ -203,11 +203,11 @@ def trainingClaim (d : ℕ) (B : ParametricRate ℝ) : Prop :=
       </div>
       <p><code>Rate (Sample Z) Γ</code> takes a size <var>m</var> and a sample <var>s</var> of that size and returns a <code>ParametricRate Γ</code>. In this example <code>B</code> is fixed. Lean infers from the type of <code>trainingMargin d</code> that the score uses the sample.</p>
       <h3 id="s-event">The full sample-dependent statement</h3>
-      <p>Let <var>C</var> be the qualification rule, and allow both <var>ρ<sub>S</sub></var> and <var>B<sub>S</sub></var> to use the observations. Fix the two functions before drawing the sample. For each <var>ε &gt; 0</var>, <var>0 &lt; δ &lt; 1</var>, positive <var>m</var> and admissible <var>D</var>, <code>P.HasRate BS (score := ρS)</code> requires</p>
-      <div class="formula">ℙ*<sub><var>S∼Dᵐ</var></sub> { ∃ <var>γ, h</var> such that <var>C(γ, ρ<sub>S</sub>(h))</var>,<br>
+      <p>Let <var>C</var> be the qualification rule, and allow both <var>ρ<sub>S</sub></var> and <var>B<sub>S</sub></var> to use the observations. Fix the two functions before drawing the sample. For each <var>0 &lt; δ &lt; 1</var>, positive <var>m</var> and admissible <var>D</var>, <code>P.HasRate BS (score := ρS)</code> requires</p>
+      <div class="formula">ℙ*<sub><var>S∼Dᵐ</var></sub> { ∃ <var>ε &gt; 0, γ, h</var> such that <var>C(γ, ρ<sub>S</sub>(h))</var>,<br>
         <span class="formula-event"><var>B<sub>S</sub>(γ, ε, δ) ≤ m</var> and Δ<sub><var>D,S</var></sub>(<var>h</var>) &gt; <var>ε</var> } ≤ <var>δ</var>.</span></div>
-      <p>For the training margin above, a failure is a sample admitting even one pair <var>(γ,w)</var> with <var>0 &lt; γ &lt; ρ<sub>S</sub>(w)</var>, <var>m ≥ B(γ,ε,δ)</var> and <var>err<sub>D</sub>(w) &gt; ε</var>. This includes a vector computed by any algorithm.</p>
-      <p>The size test belongs <em>inside</em> the event because it can depend on <var>S</var>. The probability is over the original draw of the whole sample. There is no conditioning on whether a hypothesis qualifies.</p>
+      <p>For the training margin above, a failure is a sample admitting even one triple <var>(ε,γ,w)</var> with <var>0 &lt; γ &lt; ρ<sub>S</sub>(w)</var>, <var>m ≥ B(γ,ε,δ)</var> and <var>err<sub>D</sub>(w) &gt; ε</var>. This includes a vector computed by any algorithm.</p>
+      <p>Both the accuracy quantifier and the size test belong <em>inside</em> the event; the size test can depend on <var>S</var>. The probability is over the original draw of the whole sample. There is no conditioning on whether a hypothesis qualifies.</p>
       <h3 id="sample-threshold">What do we gain on eight hypotheses?</h3>
       <p>Ask for a faster bound for classifiers with no training mistakes, while retaining a guarantee for the others. Let the score be a Boolean recording consistency. Here is a concrete family of two rates.</p>
       <div class="code-block">
@@ -263,7 +263,7 @@ def thresholdClaim : Prop :=
           <tr><td>General</td><td><code>Rate Ω Γ</code><br>(m : ℕ) → Ω m → ParametricRate Γ</td><td><code>Score Ω H Γ</code><br>(m : ℕ) → Ω m → H → Γ</td></tr>
         </tbody>
       </table>
-      <p>Uniform describes the threshold's dependence, not the generalization property. Parametric functions omit the observation argument. The functions must be fixed before the experiment; the type alone cannot certify an external score-selection procedure. <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/lectures/bounds/rate_hierarchy.lean">Check these types in Lean.</a></p>
+      <p>Uniform describes the threshold's dependence, not the generalization property. Parametric functions omit the observation argument. The functions must be fixed before the experiment; the type alone cannot certify an external score-selection procedure. <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/bounds/rate_hierarchy.lean">Check these types in Lean.</a></p>
       <p>Use no score for the usual uniform threshold. To explicitly use a constant score or uniform threshold in a scored statement, lift it with <code>toParametric</code> and annotate the target type.</p>
       <h3>How Lean interprets the score</h3>
       <table class="guide-table rate-table">
@@ -297,7 +297,7 @@ def thresholdClaim : Prop :=
       </table>
       <p>Comparing with every <var>g</var> allows an unattained infimum. For an absolute generalization gap, add <code>(twoSided := true)</code> to the first row.</p>
       <p>All three rows accept a fixed score, a sample score or a sample condition. For instance, <code>P.HasLearningRate A BS (score := r)</code> tests the score of the actual output, <var>r(m,S,A(m,S))</var>. In <code>P.HasLearningRate A BS (condition := Q)</code>, the condition can instead ask whether <em>any</em> hypothesis fits. The two tests differ if the algorithm misses a perfect fit.</p>
-      <p>For <code>HasAllERMGapRate</code> and <code>HasApproxERMLearningRate</code>, score each eligible minimizer on the same event. Comparator rates accept <code>condition</code>. Tunable learners accept either <code>score</code> or <code>condition</code>. See the <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/lectures/verify/Selectors.lean">checked equivalences</a>.</p>
+      <p>For <code>HasAllERMGapRate</code> and <code>HasApproxERMLearningRate</code>, score each eligible minimizer on the same event. Comparator rates accept <code>condition</code>. Tunable learners accept either <code>score</code> or <code>condition</code>. See the <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/verify/Selectors.lean">checked equivalences</a>.</p>
       <h3 id="algorithm-eight">A concrete rate for each claim</h3>
       <p><code>ERMSelector finiteClass</code> pairs a learner with evidence that it is an ERM on every nonempty sample. <code>A.val</code> extracts that learner. Here are the three targets for the same selection rule.</p>
       <div class="code-block">
@@ -326,11 +326,11 @@ def learningClaim : Prop :=
         <li><code>(learnability P).HasRate N</code> requires a fixed learner that achieves this population guarantee, with no empirical optimality condition.</li>
       </ul>
       <p>For example, <code>LearnsWithoutERM P</code> says there is at least one ERM selector and there is a successful learner, yet no ERM selector learns. Showing that one choice of ERM fails would leave open the possibility of a successful tie-breaking rule.</p>
-      <p>The library represents each of these questions by a <code>GeneralizationProperty</code>. It specifies what we must choose, called the <em>witness</em>, and what must hold after we choose it. In <code>G.HasRate N</code> we make one choice before quantifying over <var>ε, δ, m</var> and <var>D</var>. For learnability we choose a learner. For uniform convergence there is nothing to choose, so Lean uses <code>Unit</code>, a type with one element. To ask for some rate without specifying a formula, write <code>G.Achievable</code>. See <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Properties.lean">properties and witnesses</a> and <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Bounds/ERM.lean">ERM selection</a>.</p>
+      <p>The library represents each of these questions by a <code>GeneralizationProperty</code>. It specifies what we must choose, called the <em>witness</em>, and what must hold after we choose it. In <code>G.HasRate N</code> we make one choice before quantifying over <var>δ, m</var> and <var>D</var>; the good event covers every eligible accuracy. For learnability we choose a learner. For uniform convergence there is nothing to choose, so Lean uses <code>Unit</code>, a type with one element. To ask for some rate without specifying a formula, write <code>G.Achievable</code>. See <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Properties.lean">properties and witnesses</a> and <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Bounds/ERM.lean">ERM selection</a>.</p>
       <details id="theory">
         <summary>How can I compare these properties across a family of problems?</summary>
         <p>Return to the <a href="problem.html#family">family indexed by <var>d</var></a>. A bound for each fixed <var>d</var> may grow with <var>d</var>. Writing <code>T.DimensionFree N</code> asks whether one learning rate <code>N</code> works for every member of <code>T</code>. The learner may still depend on the member.</p>
-        <p>There are also questions about which properties coincide. <code>T.UCIffLearning</code> asks, for each member, whether two-sided uniform convergence is achievable exactly when learning is achievable. <code>T.ERMMatchesLearning</code> asks whether every ERM and unrestricted learning admit the same rates. The <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Hierarchy.lean">hierarchy</a> defines <code>UCEquivalentTheory</code> and <code>ERMEquivalentTheory</code> by pairing a family with evidence for the corresponding assertion. Merely defining a family commits us to neither assertion.</p>
+        <p>There are also questions about which properties coincide. <code>T.UCIffLearning</code> asks, for each member, whether two-sided uniform convergence is achievable exactly when learning is achievable. <code>T.ERMMatchesLearning</code> asks whether every ERM and unrestricted learning admit the same rates. The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Hierarchy.lean">hierarchy</a> defines <code>UCEquivalentTheory</code> and <code>ERMEquivalentTheory</code> by pairing a family with evidence for the corresponding assertion. Merely defining a family commits us to neither assertion.</p>
       </details>
     </section>
 
@@ -398,7 +398,7 @@ def sgdTarget : Prop :=
         <summary>What if optimization is easier on particular samples?</summary>
         <p>For instance, let <var>Q(S,R)</var> say that an ERM exists within distance <var>R</var> of the starting point. <code>P.HasOptimizationRate A B (condition := Q)</code> permits the threshold to depend on this radius and the sample. With failure probability at most <var>δ</var>, simultaneously for every <var>R</var> satisfying <var>Q(S,R)</var> and <var>B(S,R,ε,δ) ≤ m</var>, the empirical suboptimality is at most <var>ε</var>. The ordinary <code>HasOptimizationRate</code> has no eligibility condition.</p>
       </details>
-      <p class="small">See <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/AlgorithmRates.lean">algorithmic rates</a>, <a href="https://github.com/rlivni/learning_theory/blob/4c799006ebcb03e9ddbb0388ddd66d61052c2411/LearningTheory/Models/StochasticConvexOptimization/FirstOrder.lean">the update rules</a> and <a href="../sco/pdf/lecture_9.pdf#page=3">SCO Lecture 9</a>. The numerical SGD formula here uses the library’s bounded-loss result.</p>
+      <p class="small">See <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/AlgorithmRates.lean">algorithmic rates</a>, <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Models/StochasticConvexOptimization/FirstOrder.lean">the update rules</a> and <a href="../sco/pdf/lecture_9.pdf#page=3">SCO Lecture 9</a>. The numerical SGD formula here uses the library’s bounded-loss result.</p>
     </section>
 
     <div class="guide-next">
@@ -408,7 +408,7 @@ def sgdTarget : Prop :=
   </main>
 
   <footer>
-    <a href="./">Guide home</a> · <a href="https://github.com/rlivni/learning_theory/tree/4c799006ebcb03e9ddbb0388ddd66d61052c2411/lectures/bounds">Lean files for this lecture</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/4c799006ebcb03e9ddbb0388ddd66d61052c2411">Lean source</a>
+    <a href="./">Guide home</a> · <a href="https://github.com/rlivni/learning_theory/tree/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/bounds">Lean files for this lecture</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/97ba18c6d25f08010b2e28ac31e332c81f444e57">Lean source</a>
   </footer>
 </body>
 </html>
