@@ -48,7 +48,7 @@ def eight : Problem (Fin 3 → Bool) (Fin 3 × Bool) :=
         <li><code>Fin 3</code> is the set {0, 1, 2}. A function of type <code>Fin 3 → Bool</code> assigns each point one of two labels. This gives exactly eight hypotheses.</li>
         <li><code>Fin 3 × Bool</code> is the space of labeled pairs <var>(x,y)</var>. The expression <code>fun h x =&gt; h x</code> is the map <var>(h,x) ↦ h(x)</var>.</li>
       </ul>
-      <p>The first two lines load the standard definitions and let us use their short names. The library already includes this example under the name <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Theorems/Finite.lean"><code>finiteClass</code></a>. We will use that name throughout the lectures. Each Lean block on this page stands on its own.</p>
+      <p>The first two lines load the standard definitions and let us use their short names. The library already includes this example under the name <a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/LearningTheory/Theorems/Finite.lean"><code>finiteClass</code></a>. We will use that name throughout the lectures. Each Lean block on this page stands on its own.</p>
     </section>
 
     <section aria-labelledby="setup">
@@ -63,7 +63,7 @@ open LearningTheory
 #print LearningTheory.binaryClassification
 #print LearningTheory.Admissible</code></pre>
       </div>
-      <p>For a hypothesis space <var>H</var> and a measurable space <var>Z</var> of examples, a <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Core.lean"><code>Problem H Z</code></a> has two fields.</p>
+      <p>For a hypothesis space <var>H</var> and a measurable space <var>Z</var> of examples, a <a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/LearningTheory/Core.lean"><code>Problem H Z</code></a> has two fields.</p>
       <table class="guide-table">
         <thead><tr><th scope="col">Field</th><th scope="col">Meaning</th><th scope="col">For the eight hypotheses</th></tr></thead>
         <tbody>
@@ -96,7 +96,7 @@ def allMaps (d : ℕ) : Problem (Fin d → Bool) (Fin d × Bool) :=
 #check (binaryFamily 3 : Problem (Fin 3 → Bool) (Fin 3 × Bool))
 #print LearningTheory.booleanTheory</code></pre>
       </div>
-      <p>The library calls this function <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Examples/FiniteFamily.lean"><code>binaryFamily</code></a>. Its class has size 2<sup><var>d</var></sup>. The command <code>#check</code> verifies that the expression at <var>d = 3</var> has the displayed type. To compare properties across the whole family, <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Examples/Indexed.lean"><code>booleanTheory</code></a> collects the spaces and problems into a <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Hierarchy.lean"><code>Theory ℕ</code></a> indexed by the natural numbers.</p>
+      <p>The library calls this function <a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/LearningTheory/Examples/FiniteFamily.lean"><code>binaryFamily</code></a>. Its class has size 2<sup><var>d</var></sup>. The command <code>#check</code> verifies that the expression at <var>d = 3</var> has the displayed type. To compare properties across the whole family, <a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/LearningTheory/Examples/Indexed.lean"><code>booleanTheory</code></a> collects the spaces and problems into a <a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/LearningTheory/Hierarchy.lean"><code>Theory ℕ</code></a> indexed by the natural numbers.</p>
 
       <h3 id="linear-class">Linear classifiers in ℝ<sup><var>d</var></sup></h3>
       <p>Keep zero-one loss and change the prediction map. As in <a href="../clt/pdf/lecture_6.pdf">CLT Lecture 6</a>, take <var>h<sub>w</sub>(x) = sgn(w · x)</var> with <var>sgn(0) = +1</var>. In the library <code>E d</code> denotes Euclidean space ℝ<sup><var>d</var></sup>. The Boolean label <code>true</code> represents +1.</p>
@@ -111,7 +111,7 @@ noncomputable def halfspaces (d : ℕ) :
     Problem (E d) (E d × Bool) :=
   binaryClassification linearPredict</code></pre>
       </div>
-      <p>This is <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Models/Linear.lean"><code>linearClass d</code></a>. The word <code>noncomputable</code> lets the definition use an exact comparison of real numbers. At this stage every vector is a possible weight, and we have imposed no margin condition.</p>
+      <p>This is <a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/LearningTheory/Models/Linear.lean"><code>linearClass d</code></a>. The word <code>noncomputable</code> lets the definition use an exact comparison of real numbers. At this stage every vector is a possible weight, and we have imposed no margin condition.</p>
 
       <h3 id="sco">Stochastic convex optimization</h3>
       <p>Now take a nonempty convex set <var>W</var> and a loss <var>f(w,z)</var> convex in <var>w</var> on <var>W</var> for each example <var>z</var>. In the notation of <a href="../sco/pdf/lecture_5.pdf">SCO Lecture 5</a>, our two risks are the population objective <var>F(w)</var> and the empirical objective <var>F̂<sub>m</sub>(w)</var>.</p>
@@ -127,7 +127,7 @@ def scoProblem {V Z : Type}
     (M : ConvexModel V Z) : Problem (↥M.domain) Z :=
   M.toProblem</code></pre>
       </div>
-      <p>The square brackets record the required structures on <var>V</var> and <var>Z</var>. A <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Models/StochasticConvexOptimization/Basic.lean"><code>ConvexModel</code></a> supplies <var>W</var>, <var>f</var> and proofs of the conditions above. In <code>↥M.domain</code>, each candidate comes with evidence that it belongs to <var>W</var>. We will specify any access to subgradients when we define the algorithm.</p>
+      <p>The square brackets record the required structures on <var>V</var> and <var>Z</var>. A <a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/LearningTheory/Models/StochasticConvexOptimization/Basic.lean"><code>ConvexModel</code></a> supplies <var>W</var>, <var>f</var> and proofs of the conditions above. In <code>↥M.domain</code>, each candidate comes with evidence that it belongs to <var>W</var>. We will specify any access to subgradients when we define the algorithm.</p>
       <p>For the running comparison take the closed Euclidean unit ball, losses in [0,1] and Lipschitz bound <var>G = 1</var>. For instance, if <var>z</var> also lies in the ball, <var>f(w,z) = ‖w−z‖₂/2</var> satisfies these bounds. A theorem using boundedness or Lipschitz continuity will require them separately.</p>
     </section>
 
@@ -147,7 +147,7 @@ def generatedEight {Θ : Type}
   finiteClass.generatedBy gen</code></pre>
       </div>
       <p>These are three alternative restrictions of <code>finiteClass</code>. The first requires some <var>h</var> with <var>err<sub>D</sub>(h) = 0</var>. The second requires at most two inputs to have positive mass. Here <code>Prod.fst</code> extracts the input from a labeled pair. The third allows precisely the laws <var>D = gen(θ)</var> for some parameter <var>θ</var>, which the learner does not receive.</p>
-      <p>All three use <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Laws.lean"><code>P.restrict Q</code></a>, which adds a condition <var>Q(D)</var> to the existing assumptions. Seeing only two inputs in a sample does not establish that the third input has zero probability.</p>
+      <p>All three use <a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/LearningTheory/Laws.lean"><code>P.restrict Q</code></a>, which adds a condition <var>Q(D)</var> to the existing assumptions. Seeing only two inputs in a sample does not establish that the third input has zero probability.</p>
       <h3 id="separation">A population margin for the Perceptron</h3>
       <p><code>boundedLinear d</code> requires <var>‖x‖₂ ≤ 1</var> almost surely. For a fixed <var>γ &gt; 0</var>, <code>separatedLinear d γ</code> also requires</p>
       <div class="formula">
@@ -177,13 +177,14 @@ noncomputable def record {H Z : Type} [MeasurableSpace Z]
 #print LearningTheory.perceptronExperiment</code></pre>
       </div>
       <p><code>Sample Z m</code> is an ordered tuple of <var>m</var> examples. The function <var>Q</var> assigns a joint law <var>Q(D,m)</var> to this tuple. For duplicated pairs at <var>m = 2k</var>, use the distribution of the vector above. For odd sizes append one fresh draw to the pairs. The code takes <var>Q</var> as an argument so that we can use the same definition for any joint law. For ordinary independent draws, <code>P.iid</code> supplies the product law.</p>
-      <p>The <a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/LearningTheory/Experiment.lean"><code>Experiment</code></a> interface also describes what a randomized learner observes. The library’s <code>perceptronExperiment d γ</code> starts with <code>(separatedLinear d γ).iid</code> and uses <code>withSeed</code> to draw an independent uniform index from 0 through <var>m−1</var>. This selects a pre-update iterate. The empirical error still uses the original sample.</p>
+      <p>The <a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/LearningTheory/Experiment.lean"><code>Experiment</code></a> interface also describes what a randomized learner observes. The library’s <code>perceptronExperiment d γ</code> starts with <code>(separatedLinear d γ).iid</code> and uses <code>withSeed</code> to draw an independent uniform index from 0 through <var>m−1</var>. This selects a pre-update iterate. The empirical error still uses the original sample.</p>
+      <p><strong>Empirical risk is fixed.</strong> An experiment specifies <code>sampleSize</code>, a measurable <code>sample</code> extractor and the observation law. <code>Experiment.empirical</code> is the ordinary mean of the extracted data; it cannot be overridden. <code>HasSamplingLaw</code> checks the extracted data marginal. <code>withSeed_sampleLaw</code> proves that independent random bits do not change it.</p>
       <p>The training margin enters a rate through <code>score</code>. Separation instead restricts the allowed laws. We can now ask two questions about the same linear class. How large can the generalization gap be for <em>any</em> vector with a given training margin? Under a population margin assumption, how well does the particular iterate selected by the Perceptron perform?</p>
       <h3 id="tie">Which hypotheses does the guarantee cover?</h3>
       <p>Return to the eight Boolean functions on three inputs. Suppose we see (0, false) and (1, true). A perfect fit must assign false to 0 and true to 1. The value at 2 is free, so precisely two functions minimize the training loss. A learner that breaks ties by predicting false at every unseen input returns just one of them.</p>
       <p>The problem and the sampling law stay fixed. What changes is the set of hypotheses we ask the theorem to cover. For a sample <var>S</var> of size <var>m</var>, write <var>R(m,S,h)</var> when <var>h</var> is eligible. Here are the two membership tests.</p>
       <div class="code-block">
-        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/problem/eligibility_code.lean">Minimizers and the selected output</a></span><button type="button" data-copy="membership-code" hidden>Copy Lean</button></div>
+        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/lectures/problem/eligibility_code.lean">Minimizers and the selected output</a></span><button type="button" data-copy="membership-code" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Minimizers and the selected output"><code id="membership-code">import LearningTheory.Standard
 open LearningTheory
 
@@ -210,7 +211,7 @@ example (m : ℕ) (s : Sample Z m) (h : H) :
       </table>
       <p>Represent a theorem’s scope by a set of tuples <var>(D,A,S,h)</var>. The sample carries its size in Lean. A <strong>cylinder</strong> over the retained coordinates allows every value of the omitted coordinates. The ERM rule ignores D and A. The output rule ignores D. A population near-minimizer depends on D and h alone.</p>
       <div class="code-block">
-        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/problem/regions.lean">Empirical minimizers under realizable laws</a></span><button type="button" data-copy="problem-regions" hidden>Copy Lean</button></div>
+        <div class="code-caption"><span><a href="https://github.com/rlivni/learning_theory/blob/f982f2ec005f2743e70c887ea40eb496b1089020/lectures/problem/regions.lean">Empirical minimizers under realizable laws</a></span><button type="button" data-copy="problem-regions" hidden>Copy Lean</button></div>
         <pre tabindex="0" aria-label="Empirical minimizers under realizable laws"><code id="problem-regions">import LearningTheory.Standard
 open LearningTheory MeasureTheory
 
@@ -235,7 +236,7 @@ example (D : ProbabilityMeasure Z) (A : Learner H Z)
   </main>
 
   <footer>
-    <a href="./">Guide home</a> · <a href="https://github.com/rlivni/learning_theory/tree/97ba18c6d25f08010b2e28ac31e332c81f444e57/lectures/problem">Lean files for this lecture</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/97ba18c6d25f08010b2e28ac31e332c81f444e57">Lean source</a>
+    <a href="./">Guide home</a> · <a href="https://github.com/rlivni/learning_theory/tree/f982f2ec005f2743e70c887ea40eb496b1089020/lectures/problem">Lean files for this lecture</a> · <a href="../clt/">CLT lectures</a> · <a href="../sco/">SCO lectures</a> · <a href="https://github.com/rlivni/learning_theory/tree/f982f2ec005f2743e70c887ea40eb496b1089020">Lean source</a>
   </footer>
 </body>
 </html>
