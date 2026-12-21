@@ -44,6 +44,17 @@
     "featured": false
   },
   {
+    "title": "Volume Hypothesis or Algorithmic Bias: Margin can Separate Gradient Descent from Random Search",
+    "authors": "T. Tartakovsky, R. Giryes, R. Livni",
+    "year": 2027,
+    "venue": "ICLR",
+    "category": "Publications",
+    "award": "",
+    "url": "https://openreview.net/forum?id=gtb1ceJJsc",
+    "topics": [],
+    "featured": false
+  },
+  {
     "title": "Learning from Equivalence Queries, Revisited",
     "authors": "M. Braverman, R. Livni, Y. Mansour, S. Moran, K. Nissim",
     "year": 2026,
